@@ -190,7 +190,9 @@ async function setup(el) {
     requestAnimationFrame(frame);
     if (now - last < 1000 / 45) return; // 小さな装飾なので45fpsで十分
     last = now;
-    if (t0 < 0) t0 = now;
+    // トップがまだ真っ暗（粒子を集める前）の間は登場演出を始めない
+    const root = document.documentElement;
+    if (t0 < 0 || (root.classList.contains('hero-pending') && !root.classList.contains('hero-revealed'))) t0 = now;
     const t = (now - t0) / 1000;
     uniforms.uTime.value = t;
     if (!reduced) uniforms.uReveal.value = Math.min(1.2, t / 2.2);

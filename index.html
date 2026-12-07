@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="css/gallery-site.css" />
     <link rel="stylesheet" href="css/hero.css" />
     <!-- ig-js：3Dギャラリーが表示できない場合だけ作品一覧を出す（10秒たっても3Dが始まらなければ一覧を表示）
-         hero-pending：トップの3D背景。WebGLが使える環境では写真を読み込まず、準備中は淡い色で待つ（失敗時は写真に戻す） -->
+         hero-pending：トップの近未来の背景。WebGLが使える環境では最初は真っ暗にして、回すと現れる（失敗時・8秒以内に準備できない時は暗い背景で全部表示） -->
     <script>(function(){var d=document.documentElement;d.classList.add('ig-js');setTimeout(function(){if(!d.classList.contains('ig-webgl'))d.classList.add('ig-list');},10000);if(!('WebGLRenderingContext' in window))return;d.classList.add('hero-pending');setTimeout(function(){if(!d.classList.contains('hero-ready'))d.classList.remove('hero-pending');},8000);})();</script>
     <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
     <!-- ギャラリーのスクリプトを並列で先読み（読み込みの待ち時間を短縮） -->
@@ -33,7 +33,7 @@
     <link rel="modulepreload" href="js/gallery/VideoOverlay.js" />
     <link rel="modulepreload" href="js/gallery/playerLayout.js" />
     <link rel="modulepreload" href="js/gallery/WorksIndex.js" />
-    <link rel="modulepreload" href="js/effects/hero-scene.js" />
+    <link rel="modulepreload" href="js/effects/hero-future.js" />
     <script defer src="scripts/script.js"></script>
   </head>
   <body>
@@ -212,7 +212,7 @@
     <script src="js/vendor/gsap.min.js"></script>
     <script src="js/vendor/ScrollTrigger.min.js"></script>
     <script type="module" src="js/gallery/app.js"></script>
-    <script type="module" src="js/effects/hero-scene.js"></script>
+    <script type="module" src="js/effects/hero-future.js"></script>
     <script type="module" src="js/effects/partnership-fx.js"></script>
   </body>
 </html>

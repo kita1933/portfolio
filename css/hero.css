@@ -1,12 +1,18 @@
 /* =========================================================
-   トップ（header）の3D背景（js/effects/hero-scene.js）
-   WebGL が使えない・読み込みに失敗した場合は、従来の写真（images/top.jpg）のまま
+   トップ（header）― 近未来の背景（js/effects/hero-future.js）
+   最初は真っ暗 → タップ（クリック）したまま回すと光の粒子が集まり、
+   ロゴ・FOR THE NEXT・Partnership と背景が現れる
    ========================================================= */
 
+/* 写真は使わない。WebGL が使えない環境でもこの暗い背景のまま全部を表示 */
 body > header {
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  background-image: none;
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 78%, rgba(40, 200, 190, 0.22), transparent 70%),
+    linear-gradient(180deg, #01040a 0%, #03121a 62%, #052027 78%, #010407 100%);
 }
 body > header > * {
   position: relative;
@@ -22,140 +28,140 @@ body > header > canvas.hero-canvas {
   display: block;
   pointer-events: none;
 }
-/* WebGL で描く場合は写真を読み込まない（準備中は3D空間の始まりと同じ淡い色） */
-html.hero-pending body > header {
-  background-image: none;
-  background-color: #edefe9;
-}
+html.hero-pending body > header { background: #000; }
 
-/* 「FOR THE NEXT」…写真の背景には文字が入っているので、3D表示のときだけ使う */
+/* 「FOR THE NEXT」 */
 .hero-catch {
-  display: none;
   margin: 0 0 0.35em;
-  padding-left: 0.14em; /* 文字間隔ぶん右に寄るのを補正 */
+  padding-left: 0.3em; /* 文字間隔ぶん右に寄るのを補正 */
   font-family: Inter, Arial, sans-serif;
-  font-weight: 300;
-  font-size: clamp(1.9rem, 7.4vw, 6.2rem);
-  letter-spacing: 0.14em;
+  font-weight: 200;
+  font-size: clamp(1.7rem, 6.6vw, 5.6rem);
+  letter-spacing: 0.3em;
   line-height: 1.1;
   white-space: nowrap;
   text-align: center;
-  color: transparent;
+  color: #f2fdff;
+  text-shadow: 0 0 18px rgba(90, 230, 255, 0.55), 0 0 42px rgba(60, 255, 190, 0.25);
 }
-html.hero-pending .hero-catch,
-html.hero-ready .hero-catch {
-  display: block;
-}
-/* 文字だけ WebGL にできなかった場合は通常の文字で表示 */
-html.hero-ready .hero-catch:not(.is-fx) {
-  color: #fff;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.18);
-}
-@media (max-width: 768px) {
-  .hero-catch {
-    font-size: clamp(1.7rem, 8.4vw, 3rem);
-    margin-bottom: 0.2em;
-  }
-}
+/* ロゴを暗い背景で引き立てる */
+body > header .logo .logo-image { filter: drop-shadow(0 0 14px rgba(70, 255, 150, 0.35)); }
 
-/* ---------- 歩く操作（長押しで前へ・押したまま左右で見渡す） ---------- */
-body > header.is-walkable {
-  perspective: 1100px;
+/* ---------- 現れる前（真っ暗）→ 現れる ---------- */
+body > header > :not(.hero-canvas):not(.hero-ui) {
+  transition: opacity 1.4s ease, filter 1.6s ease;
+}
+html.hero-pending:not(.hero-revealed) body > header > :not(.hero-canvas):not(.hero-ui) {
+  opacity: 0;
+  filter: blur(8px);
+  pointer-events: none;
+}
+/* 粒子が形を作った所から、順に本物の文字・ロゴが現れる */
+html.hero-revealed body > header > .hero-catch { transition-delay: 0.35s; }
+html.hero-revealed body > header > .logo { transition-delay: 0.55s; }
+html.hero-revealed body > header > .partnership { transition-delay: 0.75s; }
+html.hero-revealed body > header > nav { transition-delay: 1.4s; }
+
+/* 回している間はヘッダー上でスクロールしない */
+html.hero-locked body > header {
+  touch-action: none;
   cursor: grab;
-  touch-action: pan-y;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
-body > header.is-walking { cursor: grabbing; }
-body > header.is-walkable a { cursor: pointer; }
+html.hero-locked body > header:active { cursor: grabbing; }
 
-/* 季節の表示と操作のヒント（3D表示のときだけ JS が追加） */
+/* ---------- 案内（タップして回してください）とスキップ ---------- */
 body > header > .hero-ui {
   position: absolute;
-  inset: auto 0 0 0;
+  inset: 0;
   z-index: 2;
   pointer-events: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 28px 26px;
-  font-family: Inter, Arial, sans-serif;
-  color: #fff;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28);
+  font-family: Inter, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  color: #e9fbff;
+  --e: 0;
 }
-.hero-season {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  column-gap: 10px;
-  row-gap: 8px;
-}
-.hero-season__jp { font-size: 26px; font-weight: 300; line-height: 1; }
-.hero-season__en { font-size: 11px; letter-spacing: 0.32em; font-weight: 400; }
-.hero-season__track {
-  grid-column: 1 / -1;
-  position: relative;
-  display: flex;
-  gap: 6px;
-  width: 132px;
-  height: 2px;
-  overflow: visible;
-}
-.hero-season__track i { flex: 1; background: rgba(255, 255, 255, 0.35); }
-.hero-season__track i.is-on { background: rgba(255, 255, 255, 0.85); }
-/* 一周のうちの現在地（JS が translateX で動かす） */
-.hero-season__track b { position: absolute; left: 0; top: 0; width: 100%; height: 2px; }
-.hero-season__track b::after {
-  content: "";
+.hero-guide {
   position: absolute;
-  left: 0;
-  top: -2px;
-  width: 6px;
-  height: 6px;
-  margin-left: -3px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
-}
-.hero-ui.is-season-in .hero-season__jp,
-.hero-ui.is-season-in .hero-season__en { animation: hero-season-in 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes hero-season-in {
-  from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
-  to { opacity: 1; transform: none; filter: none; }
-}
-.hero-hint {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  padding: 9px 16px;
+  gap: 14px;
+  text-align: center;
+  opacity: calc(1 - var(--e) * 1.6);
+  transition: opacity 0.4s ease;
+  animation: hero-guide-in 1.6s 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes hero-guide-in {
+  from { opacity: 0; transform: translate(-50%, -40%); filter: blur(6px); }
+}
+.hero-guide__ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+.hero-guide__ring > svg:first-child { width: 100%; height: 100%; transform: rotate(-90deg); }
+.hero-guide__track { fill: none; stroke: rgba(160, 240, 255, 0.18); stroke-width: 1.5; }
+.hero-guide__bar {
+  fill: none;
+  stroke: #7ff6e4;
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(120, 255, 230, 0.8));
+}
+.hero-guide__icon {
+  position: absolute;
+  inset: 22px;
+  fill: none;
+  stroke: #dffaff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: hero-spin 2.4s linear infinite;
+}
+@keyframes hero-spin { to { transform: rotate(360deg); } }
+.hero-guide__text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.8;
+  letter-spacing: 0.12em;
+  font-weight: 300;
+  text-shadow: 0 0 14px rgba(90, 230, 255, 0.5);
+}
+.hero-guide__sub {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.42em;
+  color: rgba(160, 240, 255, 0.6);
+}
+.hero-skip {
+  position: absolute;
+  right: 22px;
+  bottom: 20px;
+  pointer-events: auto;
+  padding: 8px 16px;
+  border: 1px solid rgba(160, 240, 255, 0.3);
   border-radius: 999px;
-  background: rgba(20, 40, 28, 0.22);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  transition: opacity 0.8s ease;
+  background: rgba(0, 20, 26, 0.4);
+  color: rgba(225, 250, 255, 0.85);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  transition: opacity 0.6s ease, background 0.3s ease;
 }
-.hero-hint__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
-  animation: hero-hint-pulse 1.8s ease-out infinite;
-}
-@keyframes hero-hint-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
-  100% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); }
-}
-.hero-ui.is-walking .hero-hint,
-.hero-ui.is-walked .hero-hint { opacity: 0; }
+.hero-skip:hover,
+.hero-skip:focus-visible { background: rgba(20, 80, 90, 0.55); outline: none; }
+.hero-ui.is-done .hero-guide,
+.hero-ui.is-done .hero-skip { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.6s ease, visibility 0s 0.6s; }
+
 @media (max-width: 768px) {
-  body > header > .hero-ui { padding: 0 14px 14px; flex-direction: column; align-items: flex-start; gap: 10px; }
-  /* 下の季節表示・ヒントと Partnership が重ならないよう、ヘッダーの下に余白 */
-  body > header.is-walkable { padding-bottom: 112px; min-height: max(60vh, 500px); }
-  .hero-season__jp { font-size: 20px; }
-  .hero-hint { font-size: 10.5px; letter-spacing: 0.06em; padding: 7px 12px; }
+  body > header { min-height: max(70svh, 520px); }
+  .hero-catch { font-size: clamp(1.4rem, 7.2vw, 2.6rem); margin-bottom: 0.25em; }
+  .hero-guide__text { font-size: 14px; }
+  .hero-skip { right: 14px; bottom: 14px; }
 }
