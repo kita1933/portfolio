@@ -264,7 +264,7 @@ void main() {
   col += sweep * 0.45 + lamp * 0.2;
 
   // 背景写真の上でも読めるよう、文字の下に柔らかい影
-  float shadow = smoothstep(0.0, 0.6, glow) * 0.55 * vis;
+  float shadow = smoothstep(0.0, 0.6, glow) * 0.7 * vis;
   // 文字のまわりの淡い光
   float halo = glow * (0.12 + sweep * 0.6 + lamp * 0.35) * vis;
   vec3 haloCol = mix(vec3(0.55, 0.95, 0.7), gold, 0.4);
