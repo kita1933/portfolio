@@ -1,0 +1,505 @@
+/* =========================================================
+   IMMERSIVE VIDEO GALLERY
+   既存サイトと衝突しないよう、すべて .ig- 接頭辞で定義
+   ========================================================= */
+
+:root {
+  --ig-bg: #050506;
+  --ig-fg: #eef1f5;
+  --ig-muted: rgba(238, 241, 245, 0.56);
+  --ig-line: rgba(255, 255, 255, 0.12);
+  --ig-accent: #93c5fd;
+  --ig-nav-h: 88px;
+  --ig-font: 'Inter', 'Space Grotesk', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+  --ig-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ig {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - var(--ig-nav-h));
+  height: calc(100svh - var(--ig-nav-h));
+  min-height: 520px;
+  background: var(--ig-bg);
+  color: var(--ig-fg);
+  font-family: var(--ig-font);
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ig-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.ig-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+  touch-action: pan-y; /* 縦スクロールはページに、横スワイプはギャラリーに */
+}
+
+.ig.is-hovering .ig-canvas { cursor: pointer; }
+.ig.is-dragging .ig-canvas { cursor: grabbing; }
+
+/* 周辺減光とごく薄いフィルムグレイン */
+.ig-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.35), transparent 18%, transparent 80%, rgba(0, 0, 0, 0.5));
+  z-index: 1;
+}
+
+/* ---------- ローディング ---------- */
+.ig-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  gap: 18px;
+  justify-items: center;
+  background: var(--ig-bg);
+  transition: opacity 1s var(--ig-ease), visibility 1s;
+}
+.ig-loader.is-done { opacity: 0; visibility: hidden; }
+.ig-loader__label {
+  font-size: 11px;
+  letter-spacing: 0.42em;
+  color: var(--ig-muted);
+  padding-left: 0.42em;
+}
+.ig-loader__bar {
+  display: block;
+  width: 160px;
+  height: 1px;
+  background: var(--ig-line);
+  overflow: hidden;
+}
+.ig-loader__bar i {
+  display: block;
+  height: 100%;
+  background: var(--ig-fg);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s var(--ig-ease);
+}
+
+/* ---------- ブランド表記（既存Heroのタイトル/サブタイトルを継承） ---------- */
+.ig-brand {
+  position: absolute;
+  left: clamp(20px, 4vw, 56px);
+  bottom: clamp(20px, 5vh, 48px);
+  z-index: 2;
+  pointer-events: none;
+  transform-origin: 0 100%;
+  will-change: transform;
+}
+.ig-brand h1 {
+  font-size: clamp(20px, 2vw, 28px) !important;
+  font-weight: 200;
+  letter-spacing: 0.22em;
+  line-height: 1.2;
+  margin: 0 0 8px;
+  color: var(--ig-fg);
+  white-space: nowrap;
+}
+.ig-brand p {
+  font-size: 11px !important;
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  color: var(--ig-muted);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.ig-hint {
+  font-weight: 300;
+  position: absolute;
+  right: clamp(20px, 4vw, 56px);
+  bottom: clamp(20px, 5vh, 48px);
+  z-index: 2;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--ig-muted);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1s var(--ig-ease) 1.2s;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ig-hint::before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: currentColor;
+}
+.ig.is-ready .ig-hint { opacity: 1; }
+.ig-brand > * { transition: opacity 0.6s var(--ig-ease); }
+.ig.is-focused .ig-hint,
+.ig.is-focused .ig-brand > * { opacity: 0; transition-delay: 0s; }
+
+/* ---------- ホバー時の作品名（PC） ---------- */
+.ig-tooltip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.35s var(--ig-ease);
+  will-change: transform;
+}
+.ig-tooltip.is-visible { opacity: 1; }
+.ig-tooltip__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transform: translateY(calc(-100% - 14px));
+}
+.ig-tooltip__cat {
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  color: var(--ig-accent);
+}
+.ig-tooltip__title {
+  font-size: 16px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+
+/* ---------- スマホ用UI（キャプション・前後ボタン・インジケーター） ---------- */
+.ig-mobile-ui {
+  display: none;
+}
+.ig.is-mobile.is-webgl .ig-mobile-ui {
+  display: flex;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  z-index: 3;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 0 20px;
+  opacity: 0;
+  transition: opacity 0.8s var(--ig-ease);
+}
+.ig.is-mobile.is-ready .ig-mobile-ui { opacity: 1; }
+.ig.is-mobile.is-focused .ig-mobile-ui { opacity: 0; pointer-events: none; }
+.ig.is-mobile .ig-brand { top: calc(72px + env(safe-area-inset-top)); bottom: auto; }
+
+/* 横向きスマホ・高さの低い画面：表記を詰めて、操作UIは1行にまとめる */
+@media (max-height: 500px) {
+  .ig.is-mobile { min-height: 280px; }
+  .ig.is-mobile .ig-brand { top: 14px; left: max(20px, env(safe-area-inset-left)); }
+  .ig.is-mobile .ig-brand h1 { font-size: 16px !important; margin-bottom: 0; }
+  .ig.is-mobile .ig-brand p { display: none; }
+  .ig.is-mobile.is-webgl .ig-mobile-ui {
+    flex-direction: row;
+    justify-content: center;
+    gap: 28px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+  }
+  .ig.is-mobile .ig-caption { min-height: 0; order: 0; }
+  .ig.is-mobile .ig-caption__cat { margin-bottom: 2px; }
+  .ig.is-mobile .ig-caption__title { font-size: 15px; }
+  .ig.is-mobile .ig-caption__tap { display: none; }
+  .ig.is-mobile .ig-nav { gap: 12px; }
+  .ig.is-mobile .ig-nav button { width: 40px; height: 40px; }
+}
+.ig.is-mobile .ig-hint { display: none; }
+
+.ig-caption {
+  text-align: center;
+  min-height: 62px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.ig-caption__cat {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  color: var(--ig-accent);
+  margin-bottom: 6px;
+}
+.ig-caption__title {
+  display: block;
+  font-size: 18px;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+}
+.ig-caption__tap {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--ig-muted);
+}
+.ig-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.ig-nav button {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--ig-line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ig-fg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.ig-nav button:disabled { opacity: 0.3; }
+.ig-nav svg { width: 18px; height: 18px; }
+.ig-dots {
+  display: flex;
+  gap: 8px;
+}
+.ig-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.3s, transform 0.3s;
+}
+.ig-dots span.is-active {
+  background: var(--ig-fg);
+  transform: scale(1.3);
+}
+
+/* ---------- WebGL非対応時の代替表示 ---------- */
+.ig-fallback {
+  display: none;
+}
+.ig.is-fallback .ig-fallback {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.ig.is-fallback .ig-loader,
+.ig.is-fallback .ig-stage { display: none; }
+.ig-fallback img,
+.ig-fallback video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+.ig-fallback__cta {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--ig-fg);
+  text-decoration: none;
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 16px 36px;
+  border-radius: 60px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* =========================================================
+   動画プレイヤー（HTMLレイヤーとして3Dの上に重ねる）
+   ========================================================= */
+.ig-player {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  font-family: var(--ig-font);
+  color: var(--ig-fg);
+  visibility: hidden;
+  pointer-events: none;
+}
+.ig-player.is-open {
+  visibility: visible;
+  pointer-events: auto;
+}
+.ig-player__backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(130% 100% at 50% 50%, rgba(5, 5, 6, 0.35) 30%, rgba(5, 5, 6, 0.92) 100%);
+  opacity: 0;
+}
+/* 2D一覧から開いた場合は背景を完全に暗くする */
+.ig-player.is-flat .ig-player__backdrop {
+  background: rgba(5, 5, 6, 0.94);
+}
+.ig-player__head {
+  position: absolute;
+  left: clamp(20px, 4vw, 56px);
+  right: 96px;
+  top: clamp(18px, 4vh, 40px);
+  opacity: 0;
+}
+.ig-player__cat {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.34em;
+  color: var(--ig-accent);
+  margin-bottom: 8px;
+}
+.ig-player__title {
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 200;
+  letter-spacing: 0.14em;
+  line-height: 1.35;
+  margin: 0;
+}
+.ig-player .ig-player__close {
+  position: absolute;
+  right: clamp(14px, 3vw, 40px);
+  top: clamp(12px, 3.4vh, 34px);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ig-fg);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: background 0.3s, border-color 0.3s, transform 0.4s var(--ig-ease);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.ig-player .ig-player__close:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.5); transform: rotate(90deg); }
+.ig-player__close:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.7); outline-offset: 4px; }
+.ig-player__close svg { width: 18px; height: 18px; }
+
+.ig-player__frame {
+  position: absolute;
+  background: #000;
+  opacity: 0;
+  box-shadow: 0 30px 120px rgba(0, 0, 0, 0.6);
+}
+.ig-player__frame iframe,
+.ig-player__frame > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.ig-player__spinner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-top-color: rgba(255, 255, 255, 0.8);
+  animation: ig-spin 0.9s linear infinite;
+  pointer-events: none;
+}
+.ig-player.is-player-ready .ig-player__spinner { display: none; }
+@keyframes ig-spin { to { transform: rotate(360deg); } }
+
+.ig-player__fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-content: center;
+  gap: 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ig-muted);
+}
+.ig-player__fallback a {
+  color: var(--ig-fg);
+  letter-spacing: 0.2em;
+  font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 12px 28px;
+  border-radius: 40px;
+  text-decoration: none;
+}
+.ig-player.is-player-error .ig-player__fallback { display: grid; }
+.ig-player.is-player-error .ig-player__spinner { display: none; }
+
+.ig-player__desc {
+  position: absolute;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--ig-muted);
+  opacity: 0;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .ig-player__close { width: 48px; height: 48px; }
+  .ig-player__head { right: 80px; }
+  .ig-player__desc { font-size: 13px; }
+}
+
+/* 横向きスマホ：動画を最大化し、文字は隠す */
+.ig-player.is-landscape-phone .ig-player__head,
+.ig-player.is-landscape-phone .ig-player__desc { display: none; }
+.ig-player.is-landscape-phone .ig-player__close { top: 12px; right: max(12px, env(safe-area-inset-right)); }
+@supports (top: env(safe-area-inset-top)) {
+  .ig-player:not(.is-landscape-phone) .ig-player__close { top: max(clamp(12px, 3.4vh, 34px), calc(env(safe-area-inset-top) + 8px)); }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .ig-brand, .ig-hint, .ig-loader { transition-duration: 0.01s !important; }
+}
+
+/* キーボード操作用ボタン（通常は非表示、フォーカス時のみ表示） */
+.ig-sr {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 4;
+}
+.ig-sr button {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+}
+.ig-sr button:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  padding: 10px 18px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ig-fg);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  font: 300 12px/1.4 var(--ig-font);
+  letter-spacing: 0.08em;
+}

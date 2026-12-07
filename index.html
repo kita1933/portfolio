@@ -5,6 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>KIKUMI INC. Portfolio</title>
     <link rel="stylesheet" href="css/styles.css" />
+    <!-- IMMERSIVE VIDEO GALLERY -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/gallery.css" />
+    <link rel="stylesheet" href="css/gallery-site.css" />
+    <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
+    <!-- ギャラリーのスクリプトを並列で先読み（読み込みの待ち時間を短縮） -->
+    <link rel="modulepreload" href="js/vendor/three.module.min.js" />
+    <link rel="modulepreload" href="js/gallery/app.js" />
+    <link rel="modulepreload" href="js/gallery/main.js" />
+    <link rel="modulepreload" href="js/data/works.js" />
+    <link rel="modulepreload" href="js/gallery/config.js" />
+    <link rel="modulepreload" href="js/gallery/quality.js" />
+    <link rel="modulepreload" href="js/gallery/Stage.js" />
+    <link rel="modulepreload" href="js/gallery/Monitor.js" />
+    <link rel="modulepreload" href="js/gallery/shaders.js" />
+    <link rel="modulepreload" href="js/gallery/layout.js" />
+    <link rel="modulepreload" href="js/gallery/textures.js" />
+    <link rel="modulepreload" href="js/gallery/Interaction.js" />
+    <link rel="modulepreload" href="js/gallery/CameraDirector.js" />
+    <link rel="modulepreload" href="js/gallery/VideoOverlay.js" />
+    <link rel="modulepreload" href="js/gallery/playerLayout.js" />
+    <link rel="modulepreload" href="js/gallery/WorksIndex.js" />
     <script defer src="scripts/script.js"></script>
   </head>
   <body>
@@ -29,9 +53,43 @@
     </header>
 
  <!-- ポートフォリオセクション -->
-<section id="portfolio" class="portfolio-section fade-in">
+<!-- 3D作品ギャラリー（IMMERSIVE VIDEO GALLERY） -->
+<section id="portfolio" class="ig" data-immersive-gallery aria-label="作品ギャラリー">
+  <div class="ig-stage" data-ig-stage></div>
+  <div class="ig-vignette"></div>
+  <div class="ig-brand">
+    <h2>PORTFOLIO</h2>
+    <p>KIKUMI Inc.</p>
+  </div>
+  <div class="ig-hint">SELECT A SCREEN</div>
+  <div class="ig-tooltip" data-ig-tooltip aria-hidden="true">
+    <div class="ig-tooltip__inner"><span class="ig-tooltip__cat"></span><span class="ig-tooltip__title"></span></div>
+  </div>
+  <div class="ig-mobile-ui" data-ig-mobile-ui>
+    <button type="button" class="ig-caption">
+      <span class="ig-caption__cat"></span>
+      <span class="ig-caption__title"></span>
+      <span class="ig-caption__tap">TAP TO PLAY</span>
+    </button>
+    <div class="ig-nav">
+      <button type="button" data-ig-prev aria-label="前の作品"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="ig-dots" aria-hidden="true"></div>
+      <button type="button" data-ig-next aria-label="次の作品"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+  <div class="ig-sr" data-ig-a11y></div>
+  <div class="ig-loader" data-ig-loader>
+    <span class="ig-loader__label">LOADING</span>
+    <span class="ig-loader__bar"><i></i></span>
+  </div>
+</section>
+
+<section id="portfolio-list" class="portfolio-section fade-in">
   <h2>Portfolio</h2>
-  <div class="portfolio-gallery">
+  <div class="portfolio-gallery" data-works-index>
+  <!-- 作品カードは js/data/works.js から自動生成されます（JavaScriptが無効な環境では下の元の一覧を表示） -->
+  <noscript>
+  <style>.fade-in { opacity: 1 !important; transform: none !important; }</style>
     <!-- 既存の動画 -->
     <div class="portfolio-item fade-in">
       <div class="media-container">
@@ -83,6 +141,7 @@
         </div>
       </div>
     </div>
+  </noscript>
   </div>
 <!-- もっと見るボタン -->
 <div class="button-container">
@@ -142,5 +201,9 @@
           }
         });
     </script>
+    <!-- IMMERSIVE VIDEO GALLERY -->
+    <script src="js/vendor/gsap.min.js"></script>
+    <script src="js/vendor/ScrollTrigger.min.js"></script>
+    <script type="module" src="js/gallery/app.js"></script>
   </body>
 </html>

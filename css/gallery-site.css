@@ -1,0 +1,118 @@
+/* =========================================================
+   KIKUMI Inc. サイトへの組み込み用（css/styles.css の後に読み込む）
+   styles.css の全体指定（canvas / header / h2 / img など）がギャラリーに
+   かからないよう打ち消し、Portfolio の一覧カードを整える。
+   ========================================================= */
+
+/* ---------- ギャラリー本体（Portfolio セクションの先頭・全幅） ---------- */
+.ig {
+  height: 100vh;
+  height: 100svh;
+  min-height: 520px;
+}
+/* styles.css の「canvas は背景として画面全体に固定」を、ギャラリーの3D描画には適用しない */
+.ig canvas.ig-canvas {
+  position: static;
+  z-index: auto;
+  width: 100% !important;
+  height: 100% !important;
+}
+/* styles.css の h2（5em・太字）を打ち消す */
+.ig .ig-brand h2 {
+  font-size: clamp(20px, 2vw, 28px) !important;
+  font-weight: 200;
+  letter-spacing: 0.22em;
+  line-height: 1.2;
+  margin: 0 0 8px;
+  color: var(--ig-fg);
+  white-space: nowrap;
+  unicode-bidi: normal;
+}
+/* 固定ナビがないサイトなので、スマホの表記は上端に寄せる */
+.ig.is-mobile .ig-brand { top: calc(24px + env(safe-area-inset-top)); }
+
+/* WebGL非対応：3Dギャラリーは出さず、下の一覧から鑑賞 */
+.ig.is-fallback { display: none; }
+
+/* ---------- 動画プレイヤー（styles.css の header / h2 / img の指定を打ち消す） ---------- */
+.ig-player header.ig-player__head {
+  background: none;
+  min-height: 0;
+  padding: 0;
+  display: block;
+  color: var(--ig-fg);
+}
+.ig-player h2.ig-player__title {
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 200;
+  margin: 0;
+  color: var(--ig-fg);
+}
+.ig-player img,
+.ig-player video { max-width: none; border-radius: 0; box-shadow: none; }
+.ig-player { z-index: 10000; } /* 既存のライトボックス(9999)より前面 */
+
+/* ---------- Portfolio 一覧：iframe の代わりにサムネイル（既存の .video-wrapper の見た目を維持） ---------- */
+.ig-card .ig-card__media {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0 0 56.25%;
+  cursor: pointer;
+  font: inherit;
+  color: #fff;
+}
+.ig-card .ig-card__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: none;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* YouTube標準サムネイル(4:3)の上下の黒帯を隠す */
+.ig-card .ig-card__img.is-youtube { transform: scale(1.34); }
+.ig-card .ig-card__media:hover .ig-card__img.is-youtube { transform: scale(1.4); }
+.ig-card.is-noimage .ig-card__img { visibility: hidden; }
+.ig-card__noimage {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  display: none;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.8);
+}
+.ig-card.is-noimage .ig-card__noimage { display: block; }
+.ig-card__cat {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+.ig-card__play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.28);
+  display: grid;
+  place-items: center;
+  transition: transform 0.3s ease, background 0.3s ease;
+}
+.ig-card__play svg { width: 22px; height: 22px; margin-left: 3px; }
+.ig-card .ig-card__media:hover .ig-card__play { transform: scale(1.08); background: rgba(0, 0, 0, 0.45); }
+.ig-card .ig-card__media:focus-visible { outline: 2px solid #2e4d33; outline-offset: 4px; }
+@media (max-width: 768px) {
+  .ig-card__play { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
+}
