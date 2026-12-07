@@ -71,6 +71,7 @@ export class ImmersiveGallery {
       return this._fallback();
     }
     this.root.classList.add('is-webgl', `is-${this.mode}`);
+    document.documentElement.classList.add('ig-webgl'); // 3D表示できるので下の作品一覧は隠す（css/gallery-site.css）
     this.stage.onResize = () => this.onResize();
     this.stage.onRunningChange = () => this.syncVideoPlayback();
     this.stage.updaters.add((t, dt) => this.update(t, dt));
@@ -100,6 +101,9 @@ export class ImmersiveGallery {
   _fallback() {
     this.root.classList.add('is-fallback');
     this.state = 'fallback';
+    document.documentElement.classList.add('ig-list'); // 3Dの代わりに下の作品一覧を表示
+    // ナビの「Portfolio」も一覧へ移動するように
+    document.querySelectorAll('a[href="#portfolio"]').forEach((el) => el.setAttribute('href', '#portfolio-list'));
     this.hideLoader();
     this._openFromHash();
     return false;

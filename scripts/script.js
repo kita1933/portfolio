@@ -15,8 +15,10 @@ document.addEventListener("DOMContentLoaded", function () {
     fadeElements.forEach(el => observer.observe(el));
 });
 
-// 背景の葉のようなエフェクト
+// 背景の葉のようなエフェクト（緑の光の粒）
+// ※ 背景キャンバス（#backgroundCanvas）を外したため現在は表示されません。index.html に戻せば復活します
 const canvas = document.getElementById("backgroundCanvas");
+if (canvas) {
 const ctx = canvas.getContext("2d");
 
 let particles = [];
@@ -62,6 +64,7 @@ function animateParticles() {
     requestAnimationFrame(animateParticles);
 }
 animateParticles();
+}
 
 // ライトボックス
 const images = document.querySelectorAll('.portfolio-media');

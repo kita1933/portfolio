@@ -1,0 +1,59 @@
+/* =========================================================
+   トップ（header）の3D背景（js/effects/hero-scene.js）
+   WebGL が使えない・読み込みに失敗した場合は、従来の写真（images/top.jpg）のまま
+   ========================================================= */
+
+body > header {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+body > header > * {
+  position: relative;
+  z-index: 1;
+}
+/* styles.css の「canvas は画面全体に固定」を打ち消し、header の中だけに敷く */
+body > header > canvas.hero-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  pointer-events: none;
+}
+/* WebGL で描く場合は写真を読み込まない（準備中は3D空間の始まりと同じ淡い色） */
+html.hero-pending body > header {
+  background-image: none;
+  background-color: #edefe9;
+}
+
+/* 「FOR THE NEXT」…写真の背景には文字が入っているので、3D表示のときだけ使う */
+.hero-catch {
+  display: none;
+  margin: 0 0 0.35em;
+  padding-left: 0.14em; /* 文字間隔ぶん右に寄るのを補正 */
+  font-family: Inter, Arial, sans-serif;
+  font-weight: 300;
+  font-size: clamp(1.9rem, 7.4vw, 6.2rem);
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-align: center;
+  color: transparent;
+}
+html.hero-pending .hero-catch,
+html.hero-ready .hero-catch {
+  display: block;
+}
+/* 文字だけ WebGL にできなかった場合は通常の文字で表示 */
+html.hero-ready .hero-catch:not(.is-fx) {
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.18);
+}
+@media (max-width: 768px) {
+  .hero-catch {
+    font-size: clamp(1.7rem, 8.4vw, 3rem);
+    margin-bottom: 0.2em;
+  }
+}

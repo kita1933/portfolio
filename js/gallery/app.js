@@ -51,6 +51,8 @@ if (gallery) {
   }).catch((e) => {
     console.error('[gallery]', e);
     root.classList.add('is-fallback');
+    document.documentElement.classList.remove('ig-webgl');
+    document.documentElement.classList.add('ig-list');
     startFallbackVideo();
   });
 

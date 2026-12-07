@@ -11,6 +11,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/gallery.css" />
     <link rel="stylesheet" href="css/gallery-site.css" />
+    <link rel="stylesheet" href="css/hero.css" />
+    <!-- ig-js：3Dギャラリーが表示できない場合だけ作品一覧を出す（10秒たっても3Dが始まらなければ一覧を表示）
+         hero-pending：トップの3D背景。WebGLが使える環境では写真を読み込まず、準備中は淡い色で待つ（失敗時は写真に戻す） -->
+    <script>(function(){var d=document.documentElement;d.classList.add('ig-js');setTimeout(function(){if(!d.classList.contains('ig-webgl'))d.classList.add('ig-list');},10000);if(!('WebGLRenderingContext' in window))return;d.classList.add('hero-pending');setTimeout(function(){if(!d.classList.contains('hero-ready'))d.classList.remove('hero-pending');},8000);})();</script>
     <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
     <!-- ギャラリーのスクリプトを並列で先読み（読み込みの待ち時間を短縮） -->
     <link rel="modulepreload" href="js/vendor/three.module.min.js" />
@@ -29,15 +33,17 @@
     <link rel="modulepreload" href="js/gallery/VideoOverlay.js" />
     <link rel="modulepreload" href="js/gallery/playerLayout.js" />
     <link rel="modulepreload" href="js/gallery/WorksIndex.js" />
+    <link rel="modulepreload" href="js/effects/hero-scene.js" />
     <script defer src="scripts/script.js"></script>
   </head>
   <body>
-    <!-- 背景キャンバス -->
-    <canvas id="backgroundCanvas"></canvas>
+    <!-- 背景キャンバス（緑の光の粒）は非表示にしました。戻す場合は次の行のコメントを外してください -->
+    <!-- <canvas id="backgroundCanvas"></canvas> -->
 
     <header>
+      <p class="hero-catch">FOR THE NEXT</p>
       <div class="logo">
-        <h1>KIKUMI Inc.</h1>
+        <h1><img class="logo-image" src="images/logo-kikumi.png" alt="KIKUMI Inc." width="252" height="99" /></h1>
       </div>
       <nav>
         <ul>
@@ -84,6 +90,7 @@
   </div>
 </section>
 
+<!-- 作品一覧：3Dギャラリーが表示できない環境（WebGL非対応・JavaScript無効など）のときだけ表示。もっと見るボタンは常に表示 -->
 <section id="portfolio-list" class="portfolio-section fade-in">
   <h2>Portfolio</h2>
   <div class="portfolio-gallery" data-works-index>
@@ -205,6 +212,7 @@
     <script src="js/vendor/gsap.min.js"></script>
     <script src="js/vendor/ScrollTrigger.min.js"></script>
     <script type="module" src="js/gallery/app.js"></script>
+    <script type="module" src="js/effects/hero-scene.js"></script>
     <script type="module" src="js/effects/partnership-fx.js"></script>
   </body>
 </html>

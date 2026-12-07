@@ -143,3 +143,23 @@
   z-index: 0;
   pointer-events: none;
 }
+
+/* ---------- ヘッダーのロゴ画像（styles.css の img 指定〈幅60%・角丸・影〉を打ち消す） ---------- */
+header .logo h1 { line-height: 0; }
+header .logo .logo-image {
+  display: block;
+  width: clamp(180px, 26vw, 252px); /* 元画像が幅252pxのため、それ以上は拡大しない */
+  max-width: 100%;
+  height: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---------- 作品一覧（#portfolio-list）は、3Dギャラリーが表示できない場合だけ表示 ----------
+   JavaScript が動く環境では一旦隠し、3Dが使えない（WebGL非対応・起動失敗・10秒以内に始まらない）ときに
+   html.ig-list が付いて表示される。JavaScript無効の環境では元の一覧（<noscript>）がそのまま表示される。
+   「もっと見る」ボタンは常に表示。 */
+html.ig-js:not(.ig-list) #portfolio-list > h2,
+html.ig-js:not(.ig-list) #portfolio-list > .portfolio-gallery {
+  display: none;
+}
