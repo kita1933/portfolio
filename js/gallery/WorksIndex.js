@@ -11,7 +11,7 @@ import { thumbnailUrl } from './textures.js';
  */
 export function renderWorksIndex(container, onSelect) {
   if (!container) return;
-  const works = sortedWorks();
+  const works = sortedWorks().filter((w) => w.youtubeId); // 画像の作品は3Dギャラリーのみ
   // JavaScript が動かない環境向けの元の iframe 一覧（<noscript>）は残す
   container.querySelectorAll(':scope > :not(noscript)').forEach((el) => el.remove());
 

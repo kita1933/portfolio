@@ -24,6 +24,7 @@ GitHub に push すれば、GitHub Pages のサイトにそのまま反映され
 },
 ```
 
+- 画像の作品 … `youtubeId` の代わりに `image: 'images/keyvisual/xxx.jpg'` を指定します。3Dギャラリーにだけ表示され、クリックで画像を大きく表示します。
 - 作品を削除する … その `{ ... },` を消すだけです。
 - `featured: true` … 主役作品の目印です（配置は `position` で手前・中央付近にしてください）。
 - `preview: 'assets/video/xxx.mp4'` … 短い無音ループ映像をモニターに表示します（PCの高画質時のみ）。

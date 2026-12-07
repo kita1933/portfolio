@@ -1,5 +1,11 @@
 # 変更履歴
 
+## キービジュアル（画像作品）の追加
+- 3Dギャラリーの演出用モニター3台を、キービジュアル SAMPLE①〜③（SANNPUE No7 / No5 / No6）に置き換え
+- 画像の作品はクリック／タップで画像を全体表示（YouTubeは読み込まない）。共有リンク・戻る・Esc にも対応
+- 画像は `images/keyvisual/` に保存（長辺1600px以内のJPEG）。Portfolio一覧（動画）には表示しない
+- `works.js` に `image` 項目を追加（動画の代わりに画像を指定できる）
+
 ## IMMERSIVE VIDEO GALLERY の追加
 
 ### 追加

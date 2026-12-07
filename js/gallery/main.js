@@ -24,7 +24,7 @@ export function categoryOf(work) {
 }
 
 export function sortedWorks() {
-  return [...WORKS].filter((w) => w && w.id && w.youtubeId).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  return [...WORKS].filter((w) => w && w.id && (w.youtubeId || w.image)).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 }
 
 /**
@@ -316,6 +316,7 @@ export class ImmersiveGallery {
       next: ui.querySelector('[data-ig-next]'),
       dots: ui.querySelector('.ig-dots'),
       caption: ui.querySelector('.ig-caption'),
+      tap: ui.querySelector('.ig-caption__tap'),
     };
     this.mobileUI.prev.addEventListener('click', () => this.state === 'idle' && this.carouselTo(this.carousel.index - 1));
     this.mobileUI.next.addEventListener('click', () => this.state === 'idle' && this.carouselTo(this.carousel.index + 1));
@@ -335,6 +336,7 @@ export class ImmersiveGallery {
     ui.cat.textContent = w.subtitle ? `${cat.label}  /  ${w.subtitle}` : cat.label;
     ui.cat.style.color = cat.color;
     ui.title.textContent = w.title;
+    if (ui.tap) ui.tap.textContent = w.image ? 'TAP TO VIEW' : 'TAP TO PLAY';
     ui.prev.disabled = i <= 0;
     ui.next.disabled = i >= this.works.length - 1;
     if (ui.dots.children.length !== this.works.length) {

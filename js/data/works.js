@@ -10,6 +10,8 @@
  *  subtitle    : 補足（Promotion Movie (3DCG×実写) などの表記。一覧では「title subtitle」の形で表示）
  *  category    : 'PRODUCT' | 'INDUSTRIAL' | 'MOTION' | 'VFX' | 'WEB EXPERIENCE'
  *  youtubeId   : YouTube動画ID（https://www.youtube.com/watch?v=【ここ】）
+ *  image       : 動画ではなく画像の作品の場合、画像のパス（youtubeId の代わりに指定）。
+ *                クリックすると画像を大きく表示します。3Dギャラリーにだけ表示し、Portfolio一覧には出しません
  *  thumbnail   : サムネイル画像のパス（任意）。
  *                空欄なら YouTube のサムネイルを自動使用し、
  *                取得できない場合はタイトル入りのカードを自動生成します。
@@ -107,6 +109,40 @@ export const WORKS = [
     position: { x: 1.9, y: 3.25, z: -4.2 },
     size: 2.2,
   },
+  // ── キービジュアル（画像作品・3Dギャラリーのみ） ──
+  {
+    id: 'keyvisual-01',
+    title: 'キービジュアル SAMPLE①',
+    subtitle: '',
+    category: 'PRODUCT', // カテゴリーは仮の割り当てです
+    image: 'images/keyvisual/sannpue-no7.jpg',
+    description: '',
+    order: 7,
+    position: { x: -10.2, y: 0.0, z: -6.5 },
+    size: 2.4,
+  },
+  {
+    id: 'keyvisual-02',
+    title: 'キービジュアル SAMPLE②',
+    subtitle: '',
+    category: 'PRODUCT', // カテゴリーは仮の割り当てです
+    image: 'images/keyvisual/sannpue-no5.jpg',
+    description: '',
+    order: 8,
+    position: { x: -2.2, y: 4.6, z: -8.0 },
+    size: 3.8,
+  },
+  {
+    id: 'keyvisual-03',
+    title: 'キービジュアル SAMPLE③',
+    subtitle: '',
+    category: 'PRODUCT', // カテゴリーは仮の割り当てです
+    image: 'images/keyvisual/sannpue-no6.jpg',
+    description: '',
+    order: 9,
+    position: { x: 9.2, y: -1.9, z: -5.2 },
+    size: 2.0,
+  },
 ];
 
 /**
@@ -117,9 +153,6 @@ export const WORKS = [
  *   kind: 'video'      … ループ映像（例：{ kind: 'video', src: 'assets/video/xxx.mp4', poster: '...' }）
  */
 export const AMBIENT_SCREENS = [
-  { kind: 'generative', seed: 0, position: { x: -2.2, y: 4.6, z: -8.0 }, size: 3.8 },
-  { kind: 'generative', seed: 1, position: { x: 9.2, y: -1.9, z: -5.2 }, size: 2.0 },
-  { kind: 'generative', seed: 2, position: { x: -10.2, y: 0.0, z: -6.5 }, size: 2.4 },
   { kind: 'generative', seed: 3, position: { x: -2.6, y: -3.7, z: -3.0 }, size: 1.5 },
   { kind: 'generative', seed: 4, position: { x: 11.5, y: 5.2, z: -10.0 }, size: 2.8 },
   { kind: 'generative', seed: 5, position: { x: 5.6, y: -4.6, z: -7.4 }, size: 1.8 },

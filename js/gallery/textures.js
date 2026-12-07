@@ -53,6 +53,7 @@ function finishTexture(tex, renderer) {
  */
 export async function loadWorkTexture(work, renderer, { small = false } = {}) {
   const candidates = [];
+  if (work.image) candidates.push(work.image);
   if (work.thumbnail) candidates.push(work.thumbnail);
   if (work.youtubeId) {
     const [maxres, hq] = youtubeThumbs(work.youtubeId);

@@ -125,7 +125,8 @@ export class VideoOverlay {
     this.q('.ig-player__title').textContent = work.title;
     this.desc.textContent = work.description || '';
     this.desc.hidden = !work.description;
-    this.fallbackLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(work.youtubeId)}`;
+    if (work.youtubeId) this.fallbackLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(work.youtubeId)}`;
+    this.el.classList.toggle('is-image', !!work.image);
     this.el.classList.remove('is-player-ready', 'is-player-error');
     this.el.classList.toggle('is-flat', flat);
     this.el.classList.add('is-open');
@@ -140,6 +141,18 @@ export class VideoOverlay {
     this.mount = document.createElement('div');
     this.mount.className = 'ig-player__mount';
     this.frame.prepend(this.mount);
+    // 画像の作品：YouTubeは読み込まず、画像を全体が見えるように表示
+    if (work.image) {
+      const img = document.createElement('img');
+      img.className = 'ig-player__image';
+      img.alt = work.title;
+      img.decoding = 'async';
+      img.onload = () => session === this.session && this.el.classList.add('is-player-ready');
+      img.onerror = () => session === this.session && this.el.classList.add('is-player-ready');
+      img.src = work.image;
+      this.mount.appendChild(img);
+      return;
+    }
     try {
       const YT = await loadYouTubeAPI();
       if (session !== this.session || !this.mount) return; // 読み込み中に閉じられた
