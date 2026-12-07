@@ -144,21 +144,21 @@ async function start() {
   const render = (t, dt) => {
     // 回した量 → 粒子の集まり具合
     if (st.auto && t >= st.autoAt) {
-      st.energy = Math.min(1, st.energy + dt * 0.75);
-      st.swirl += dt * 3.2;
+      st.energy = Math.min(1, st.energy + dt * 0.45);
+      st.swirl += dt * 2.2;
     }
     if (!st.touching && !st.auto && st.energy < 1) st.energy = Math.max(0, st.energy - dt * 0.03);
-    st.shown += (st.energy - st.shown) * Math.min(1, dt * 3.5);
+    st.shown += (st.energy - st.shown) * Math.min(1, dt * 1.6); // 粒子はゆっくり追いかける
     if (st.energy >= 1 && st.shown > 0.985) reveal(t);
     st.touch += ((st.touching ? 1 : 0) - st.touch) * Math.min(1, dt * 5);
-    const rv = st.revealAt < 0 ? 0 : Math.min(1, (t - st.revealAt) / 3.2);
+    const rv = st.revealAt < 0 ? 0 : Math.min(1, (t - st.revealAt) / 5.0);
     const rvE = 1 - Math.pow(1 - rv, 3);
 
     shared.uTime.value = t;
     shared.uEnergy.value = st.shown;
     shared.uSwirl.value = st.swirl + t * 0.15;
     shared.uReveal.value = rvE;
-    post.uniforms.uFlash.value = st.revealAt < 0 ? st.shown * st.shown * 0.12 : Math.exp(-(t - st.revealAt) * 2.2) * 0.9;
+    post.uniforms.uFlash.value = st.revealAt < 0 ? st.shown * st.shown * 0.12 : Math.exp(-(t - st.revealAt) * 1.4) * 0.8;
     dust.uniforms.uPointer.value.copy(st.pointer);
     dust.uniforms.uTouch.value = st.touch;
     if (ui) ui.update(st.shown, st.revealAt >= 0);
@@ -273,7 +273,7 @@ function bindGesture(st, mouse, isRevealed) {
       let d = a - prevA;
       if (d > Math.PI) d -= TAU;
       if (d < -Math.PI) d += TAU;
-      st.swirl += d * 1.4;
+      st.swirl += d * 0.9;
       if (!isRevealed()) st.energy = Math.min(1, st.energy + Math.abs(d) / (TAU * ROTATIONS));
     }
     // まっすぐ動かしただけでも、ほんの少し進む
@@ -381,7 +381,7 @@ function sampleTargets(W, H) {
   const ps = header.querySelector('.partnership');
   if (ps) layer(1, (ctx) => {
     const r = rectOf(ps);
-    const text = ps.textContent.trim().replace(/\s+/g, ' ');
+    const text = (ps.dataset.text || ps.textContent).trim().replace(/\s+/g, ' ');
     const m = text.match(/^(Partnership by)\s*(.*)$/i);
     const l1 = (m ? m[1] : '').toUpperCase();
     const l2 = (m ? m[2] : text).replace(/(りりり)(?=\S)/, '$1 ');

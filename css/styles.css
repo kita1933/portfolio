@@ -26,7 +26,6 @@ canvas {
 
 /* ヘッダー */
 header {
-  background-image: url("../images/top.jpg");
   background-size: cover;
   background-position: center;
   padding: 20px;

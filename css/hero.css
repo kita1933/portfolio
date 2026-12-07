@@ -49,7 +49,7 @@ body > header .logo .logo-image { filter: drop-shadow(0 0 14px rgba(70, 255, 150
 
 /* ---------- 現れる前（真っ暗）→ 現れる ---------- */
 body > header > :not(.hero-canvas):not(.hero-ui) {
-  transition: opacity 1.4s ease, filter 1.6s ease;
+  transition: opacity 2.4s ease, filter 2.8s ease;
 }
 html.hero-pending:not(.hero-revealed) body > header > :not(.hero-canvas):not(.hero-ui) {
   opacity: 0;
@@ -57,10 +57,10 @@ html.hero-pending:not(.hero-revealed) body > header > :not(.hero-canvas):not(.he
   pointer-events: none;
 }
 /* 粒子が形を作った所から、順に本物の文字・ロゴが現れる */
-html.hero-revealed body > header > .hero-catch { transition-delay: 0.35s; }
-html.hero-revealed body > header > .logo { transition-delay: 0.55s; }
-html.hero-revealed body > header > .partnership { transition-delay: 0.75s; }
-html.hero-revealed body > header > nav { transition-delay: 1.4s; }
+html.hero-revealed body > header > .hero-catch { transition-delay: 0.8s; }
+html.hero-revealed body > header > .logo { transition-delay: 1.2s; }
+html.hero-revealed body > header > .partnership { transition-delay: 1.6s; }
+html.hero-revealed body > header > nav { transition-delay: 2.6s; }
 
 /* 回している間はヘッダー上でスクロールしない */
 html.hero-locked body > header {

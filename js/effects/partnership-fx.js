@@ -18,6 +18,11 @@ async function start(el) {
   } catch (e) {
     // 途中で失敗した場合は元の文字表示に戻す
     el.classList.remove('is-fx');
+    if (el.dataset.text && !el.textContent.trim()) {
+      el.prepend(el.dataset.text);
+      el.removeAttribute('role');
+      el.removeAttribute('aria-label');
+    }
     el.style.width = '';
     el.style.height = '';
     el.querySelectorAll('.pfx-canvas').forEach((c) => c.remove());
@@ -172,6 +177,11 @@ async function setup(el) {
   }
   layout();
   // 準備がすべて成功してから、HTMLの文字を WebGL 表示に切り替える
+  // HTMLの文字は取り除く（長押し・選択で浮かび上がらないように）。読み上げ用に aria-label に残す
+  el.dataset.text = text;
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', text);
+  [...el.childNodes].forEach((n) => { if (n.nodeType === 3) n.remove(); });
   el.appendChild(canvas);
   el.classList.add('is-fx');
 
@@ -195,7 +205,7 @@ async function setup(el) {
     if (t0 < 0 || (root.classList.contains('hero-pending') && !root.classList.contains('hero-revealed'))) t0 = now;
     const t = (now - t0) / 1000;
     uniforms.uTime.value = t;
-    if (!reduced) uniforms.uReveal.value = Math.min(1.2, t / 2.2);
+    if (!reduced) uniforms.uReveal.value = Math.min(1.2, t / 3.4);
     mouse.x += (mouse.tx - mouse.x) * 0.12;
     mouse.y += (mouse.ty - mouse.y) * 0.12;
     uniforms.uMouse.value.set(mouse.x, mouse.y);
@@ -266,7 +276,7 @@ void main() {
   col += sweep * 0.45 + lamp * 0.2;
 
   // 背景写真の上でも読めるよう、文字の下に柔らかい影
-  float shadow = smoothstep(0.0, 0.6, glow) * 0.7 * vis;
+  float shadow = smoothstep(0.0, 0.6, glow) * 0.55 * vis;
   // 文字のまわりの淡い光
   float halo = glow * (0.12 + sweep * 0.6 + lamp * 0.35) * vis;
   vec3 haloCol = mix(vec3(0.55, 0.95, 0.7), gold, 0.4);
