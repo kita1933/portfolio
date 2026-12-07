@@ -1,5 +1,14 @@
 # 変更履歴
 
+## ヘッダー「Partnership by りりりCreative Office」の WebGL 表現
+- `js/effects/partnership-fx.js` を追加。文字を GLSL で描画（2段組：PARTNERSHIP BY ／ りりり Creative Office）
+  - 登場：ノイズで溶け出すように左から現れ、境目が淡く光る
+  - 常時：光の筋が約6秒ごとに流れる／文字から若葉色〜金色の光の粒が立ちのぼる／マウスの近くが明るくなる
+  - 写真の上でも読めるよう文字の下に柔らかい影
+  - 画面外・タブ非表示で停止、「視差効果を減らす」設定では静止表示、WebGL非対応では元の文字のまま
+  - HTMLの文字は読み上げ・検索用にそのまま残す
+- three.js 軽量版を再生成（`tools/build-vendor.mjs` が js/effects も対象に）
+
 ## キービジュアル（画像作品）の追加
 - 3Dギャラリーの演出用モニター3台を、キービジュアル SAMPLE①〜③（SANNPUE No7 / No5 / No6）に置き換え
 - 画像の作品はクリック／タップで画像を全体表示（YouTubeは読み込まない）。共有リンク・戻る・Esc にも対応

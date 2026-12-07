@@ -1,6 +1,6 @@
 /**
  * three.js を「ギャラリーで使っている機能だけ」の軽量ESMにまとめ直すスクリプト（任意）。
- * js/gallery/*.js 内の THREE.xxx と three からの名前付きimportを自動で集計します。
+ * js/gallery/*.js・js/effects/*.js 内の THREE.xxx と three からの名前付きimportを自動で集計します。
  *
  * 使い方（Node.js 18+）:
  *   npm i --no-save three@0.187.0 esbuild
@@ -12,15 +12,15 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const srcDir = join(root, 'js/gallery');
+const srcDirs = ['js/gallery', 'js/effects'].map((d) => join(root, d));
 const ADDONS = {
   RoundedBoxGeometry: 'three/addons/geometries/RoundedBoxGeometry.js',
   RoomEnvironment: 'three/addons/environments/RoomEnvironment.js',
 };
 const names = new Set();
 const addons = new Set();
-for (const f of readdirSync(srcDir).filter((f) => f.endsWith('.js'))) {
-  const code = readFileSync(join(srcDir, f), 'utf8');
+for (const f of srcDirs.flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.js')).map((f) => join(d, f)))) {
+  const code = readFileSync(f, 'utf8');
   for (const m of code.matchAll(/THREE\.([A-Za-z0-9_]+)/g)) names.add(m[1]);
   for (const m of code.matchAll(/import\s*\{([^}]+)\}\s*from\s*'three'/g)) {
     m[1].split(',').map((s) => s.trim()).filter(Boolean).forEach((n) => (ADDONS[n] ? addons.add(n) : names.add(n)));

@@ -126,3 +126,20 @@
   object-fit: contain;
   background: #050506;
 }
+
+/* ---------- ヘッダー「Partnership by りりりCreative Office」の WebGL 表現（js/effects/partnership-fx.js） ---------- */
+.partnership.is-fx {
+  position: relative;
+  color: transparent;        /* 文字は WebGL で描画。HTMLの文字は読み上げ・選択用に残す */
+  overflow: visible;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+.partnership canvas.pfx-canvas {
+  position: absolute;
+  left: -36px;
+  top: -36px;
+  z-index: 0;
+  pointer-events: none;
+}
