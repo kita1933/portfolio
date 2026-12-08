@@ -78,6 +78,10 @@ async function start() {
     uReveal: { value: 0 },
     uEnergy: { value: 0 },
     uSwirl: { value: 0 },
+    // 指・カーソルの位置（画面の 0〜1、y は上向き）と、その反応の強さ。奥のオーロラが反応する
+    uCursor: { value: new THREE.Vector2(0.5, 0.5) },
+    uCursorAmt: { value: 0 },
+    uAspect: { value: 16 / 9 },
   };
   const R = rng(2045);
   const scene = new THREE.Scene();
@@ -86,7 +90,7 @@ async function start() {
   scene.add(sky, makeCrystals(shared, R), makeAurora(shared), makePortal(shared), makeStreaks(shared, R));
   const post = makePost(shared);
   const dust = makeParticles(shared, R);
-  const trail = REDUCED ? null : makeAuroraTrail(shared);
+  const trail = REDUCED ? null : makeDustTrail();
   if (trail) dust.scene.add(trail.mesh);
 
   // ---- サイズと粒子の行き先（文字・ロゴの形）
@@ -115,6 +119,7 @@ async function start() {
   const st = {
     energy: 0, shown: 0, swirl: 0, revealAt: -1, auto: false, autoAt: 0,
     touching: false, pointer: new THREE.Vector2(-9999, -9999), touch: 0,
+    cur: { x: 0.5, y: 0.5, amt: 0 },
   };
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   let seen = false;
@@ -165,7 +170,14 @@ async function start() {
     dust.uniforms.uPointer.value.copy(st.pointer);
     dust.uniforms.uTouch.value = st.touch;
     if (ui) ui.update(st.shown, st.revealAt >= 0);
-    if (trail) trail.update(t, Math.min(W, H));
+    if (trail) trail.update(t, dpr);
+    // 奥のオーロラ：指・カーソルの位置へなめらかに追いかけ、動きが止まると落ち着く
+    const cu = shared.uCursor.value;
+    cu.x += (st.cur.x - cu.x) * Math.min(1, dt * 5);
+    cu.y += (st.cur.y - cu.y) * Math.min(1, dt * 5);
+    st.cur.amt = Math.max(0, st.cur.amt - dt * 0.45);
+    shared.uCursorAmt.value += (st.cur.amt - shared.uCursorAmt.value) * Math.min(1, dt * 3);
+    shared.uAspect.value = W / Math.max(1, H);
 
     // カメラ：現れると少し前へ。マウスでわずかに視点が動く
     mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 2);
@@ -230,12 +242,16 @@ async function start() {
   };
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); }).observe(header);
   document.addEventListener('visibilitychange', update);
-  // 指・カーソルが通った所にオーロラ（現れた後）
+  // 指・カーソル（現れた後）：奥のオーロラが反応し、通った所に光の粒が残る
   if (trail) {
     const feed = (e, fresh) => {
       if (st.revealAt < 0) return;
       const r = header.getBoundingClientRect();
-      trail.add(e.clientX - r.left, r.height - (e.clientY - r.top), shared.uTime.value, fresh);
+      const x = e.clientX - r.left, y = r.height - (e.clientY - r.top);
+      st.cur.x = x / r.width;
+      st.cur.y = y / r.height;
+      st.cur.amt = Math.min(1, st.cur.amt + (fresh ? 0.6 : 0.12));
+      trail.add(x, y, shared.uTime.value, fresh);
     };
     header.addEventListener('pointerdown', (e) => feed(e, true), { passive: true });
     header.addEventListener('pointermove', (e) => feed(e, false), { passive: true });
@@ -665,18 +681,31 @@ function makeAurora(shared) {
       side: THREE.DoubleSide,
       vertexShader: /* glsl */ `
         varying vec2 vUv;
+        varying float vInf;
         uniform float uSeed;
+        uniform vec2 uCursor;
+        uniform float uCursorAmt, uAspect;
         ${GLSL}
         void main() {
           vec3 p = position;
           float x = p.x;
           p.y += sin(x * 0.006 + uTime * 0.22 + uSeed) * 22.0 + sin(x * 0.017 - uTime * 0.35 + uSeed * 2.0) * 8.0;
           p.z += sin(x * 0.004 + uTime * 0.12 + uSeed * 3.0) * 70.0;
+          // 指・カーソルの真上あたりは明るくなり、波打つ（画面上の距離で判定）
+          vec4 c0 = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          vec2 s = c0.xy / c0.w * 0.5 + 0.5;
+          float dx = (s.x - uCursor.x) * uAspect;
+          float dy = s.y - uCursor.y;
+          float inf = exp(-dx * dx / 0.05) * mix(0.6, 1.0, exp(-dy * dy / 0.1)) * uCursorAmt;
+          p.y += inf * (14.0 + sin(x * 0.05 - uTime * 3.2 + uSeed) * 12.0);
+          p.z += inf * sin(x * 0.025 + uTime * 2.0) * 30.0;
           vUv = uv;
+          vInf = inf;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         varying vec2 vUv;
+        varying float vInf;
         uniform float uSeed, uStrength, uHue;
         ${GLSL}
         void main() {
@@ -686,8 +715,11 @@ function makeAurora(shared) {
           float rays = 0.35 + 0.65 * noise(vec2(vUv.x * 90.0 + uSeed * 10.0, uTime * 0.25 + uSeed));
           rays *= 0.6 + 0.4 * noise(vec2(vUv.x * 14.0 - uTime * 0.05, uSeed));
           float fx = smoothstep(0.0, 0.2, vUv.x) * (1.0 - smoothstep(0.8, 1.0, vUv.x));
+          // 指・カーソルの近く：光の筋が細かく速くきらめく
+          rays = mix(rays, 0.45 + 0.75 * noise(vec2(vUv.x * 220.0 + uSeed * 7.0, uTime * 1.8)), vInf * 0.7);
           vec3 c = mix(mix(MINT, CYAN, uHue), vec3(0.55, 0.5, 1.0), smoothstep(0.45, 1.0, y) * 0.5);
-          float a = curtain * rays * fx * uStrength * smoothstep(0.35, 1.0, uReveal);
+          c = mix(c, vec3(0.75, 1.0, 0.92), vInf * 0.35);
+          float a = curtain * rays * fx * uStrength * smoothstep(0.35, 1.0, uReveal) * (1.0 + vInf * 2.4);
           // 下の縁は明るく
           a += smoothstep(0.0, 0.03, y) * (1.0 - smoothstep(0.03, 0.12, y)) * fx * uStrength * 0.6 * rays * smoothstep(0.35, 1.0, uReveal);
           gl_FragColor = vec4(c * a, a);
@@ -807,24 +839,19 @@ function makeStreaks(shared, R) {
 }
 
 /**
- * 指・カーソルが通った所に現れるオーロラ（画面座標）
- * 通った線を下の縁にして、上へ揺らめく光のカーテンが立ち上がり、数秒で消えていく
+ * 指・カーソルが通った所に残る光の粒（画面座標）。ふわっと漂いながら消えていく
  */
-function makeAuroraTrail(shared) {
-  const LIFE = 4.5; // 秒
-  const MAXP = 240;
-  const MAXS = MAXP; // 線分の数
-  const pos = new Float32Array(MAXS * 6 * 3);
-  const base = new Float32Array(MAXS * 6 * 2);
-  const dir = new Float32Array(MAXS * 6 * 2);
-  const meta = new Float32Array(MAXS * 6 * 4);
+function makeDustTrail() {
+  const N = MOBILE ? 220 : 360;
+  const start = new Float32Array(N * 2);
+  const vel = new Float32Array(N * 2);
+  const meta = new Float32Array(N * 4).fill(-100); // 生まれた時刻・寿命・大きさ・ゆらぎ
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('aBase', new THREE.BufferAttribute(base, 2));
-  g.setAttribute('aDir', new THREE.BufferAttribute(dir, 2));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  g.setAttribute('aStart', new THREE.BufferAttribute(start, 2));
+  g.setAttribute('aVel', new THREE.BufferAttribute(vel, 2));
   g.setAttribute('aMeta', new THREE.BufferAttribute(meta, 4));
-  g.setDrawRange(0, 0);
-  const uniforms = { uTime: shared.uTime, uH: { value: 200 }, uLife: { value: LIFE } };
+  const uniforms = { uTime: { value: 0 }, uDpr: { value: 1 } };
   const mat = new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
@@ -832,96 +859,75 @@ function makeAuroraTrail(shared) {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
-      attribute vec2 aBase, aDir;
-      attribute vec4 aMeta; // 生まれた時刻・高さ方向(0〜1)・線に沿った長さ・ゆらぎ
-      uniform float uH, uLife;
-      varying float vV, vU, vAge, vSeed;
-      ${GLSL}
+      attribute vec2 aStart, aVel;
+      attribute vec4 aMeta;
+      uniform float uTime, uDpr;
+      varying float vA;
+      varying vec3 vC;
       void main() {
         float age = uTime - aMeta.x;
-        float v = aMeta.y;
-        float grow = smoothstep(0.0, 0.6, age);
-        float h = uH * (0.6 + 0.7 * noise(vec2(aMeta.z * 0.006 + uTime * 0.25, aMeta.w))) * grow;
-        vec2 p = aBase + aDir * (v * h);
-        p.x += max(v, 0.0) * sin(uTime * 0.9 + aMeta.z * 0.015 + aMeta.w * 6.0) * 22.0;
-        vV = v; vU = aMeta.z; vAge = age; vSeed = aMeta.w;
+        float life = aMeta.y;
+        float k = age / life;
+        if (age < 0.0 || k > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vA = 0.0; return; }
+        // ゆっくり減速しながら漂う
+        float tt = life * 0.9 * (1.0 - exp(-age / (life * 0.9)));
+        vec2 p = aStart + aVel * tt + vec2(sin(age * 2.1 + aMeta.w * 30.0) * 5.0, 0.0);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0);
+        float tw = 0.65 + 0.35 * sin(age * 9.0 + aMeta.w * 50.0);
+        vA = smoothstep(0.0, 0.12, age) * pow(1.0 - k, 1.4) * tw;
+        gl_PointSize = aMeta.z * (1.0 - k * 0.45) * uDpr;
+        float s = aMeta.w;
+        vC = s < 0.55 ? vec3(0.4, 1.0, 0.75) : s < 0.9 ? vec3(0.35, 0.92, 1.0) : s < 0.97 ? vec3(0.95, 1.0, 1.0) : vec3(0.7, 0.6, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uLife;
-      varying float vV, vU, vAge, vSeed;
-      ${GLSL}
+      varying float vA;
+      varying vec3 vC;
       void main() {
-        float v = clamp(vV, 0.0, 1.0);
-        float life = smoothstep(0.0, 0.25, vAge) * (1.0 - smoothstep(uLife * 0.35, uLife, vAge));
-        float curtain = smoothstep(-0.1, 0.04, vV) * pow(1.0 - v, 1.7);
-        float rim = exp(-pow((vV - 0.03) / 0.05, 2.0));
-        // 縦に走る光の筋
-        float rays = 0.4 + 0.6 * noise(vec2(vU * 0.06 + vSeed * 13.0, uTime * 0.7));
-        rays *= 0.55 + 0.45 * noise(vec2(vU * 0.014 - uTime * 0.2, vSeed * 3.0));
-        vec3 c = mix(MINT, CYAN, smoothstep(0.0, 0.55, v));
-        c = mix(c, vec3(0.62, 0.48, 1.0), smoothstep(0.5, 1.0, v) * 0.65);
-        float a = (curtain * 1.25 + rim * 0.9) * rays * life;
-        gl_FragColor = vec4(c * a, a);
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        float a = (pow(max(0.0, 1.0 - d), 2.2) * 0.75 + exp(-d * d * 18.0) * 0.7) * vA;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(vC * 1.5, a); // 加算合成（明るさ＝色×a）
       }`,
   });
-  const mesh = new THREE.Mesh(g, mat);
+  const mesh = new THREE.Points(g, mat);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1;
 
-  const pts = [];
-  let stroke = 0, dirty = false;
+  let head = 0, last = null;
+  const spawn = (x, y, t) => {
+    const i = head;
+    head = (head + 1) % N;
+    const a = Math.random() * Math.PI * 2, sp = 6 + Math.random() * 22;
+    start[i * 2] = x + (Math.random() - 0.5) * 8;
+    start[i * 2 + 1] = y + (Math.random() - 0.5) * 8;
+    vel[i * 2] = Math.cos(a) * sp;
+    vel[i * 2 + 1] = Math.sin(a) * sp * 0.6 + 10 + Math.random() * 16; // 少し上へ昇る
+    meta[i * 4] = t;
+    meta[i * 4 + 1] = 1.6 + Math.random() * 1.8;
+    meta[i * 4 + 2] = 8 + Math.random() * (Math.random() < 0.15 ? 18 : 7);
+    meta[i * 4 + 3] = Math.random();
+  };
+  let dirty = false;
   return {
     mesh,
-    cut() { stroke++; },
+    cut() { last = null; },
     add(x, y, t, fresh) {
-      const last = pts[pts.length - 1];
-      if (fresh || !last || last.stroke !== stroke) {
-        if (fresh) stroke++;
+      if (fresh || !last) {
+        for (let k = 0; k < 6; k++) spawn(x, y, t);
       } else {
         const d = Math.hypot(x - last.x, y - last.y);
-        if (d < 7) return;
-        if (d > 180) stroke++;
+        if (d < 4) return;
+        const n = Math.min(7, Math.max(1, Math.round(d / 6)));
+        for (let k = 1; k <= n; k++) spawn(last.x + (x - last.x) * k / n, last.y + (y - last.y) * k / n, t);
       }
-      const prev = pts[pts.length - 1];
-      const same = prev && prev.stroke === stroke;
-      pts.push({ x, y, t, stroke, u: same ? prev.u + Math.hypot(x - prev.x, y - prev.y) : Math.random() * 1000, seed: Math.random() });
-      if (pts.length > MAXP) pts.shift();
+      last = { x, y };
       dirty = true;
     },
-    update(t, size) {
-      uniforms.uH.value = Math.max(150, size * 0.42);
-      while (pts.length && t - pts[0].t > LIFE) { pts.shift(); dirty = true; }
+    update(t, dpr) {
+      uniforms.uTime.value = t;
+      uniforms.uDpr.value = dpr;
       if (!dirty) return;
       dirty = false;
-      let n = 0;
-      const up = (i) => {
-        // 線の向きに垂直で「上」を向く方向（縦の線でも上へ立ち上がるように真上と混ぜる）
-        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-        let tx = b.x - a.x, ty = b.y - a.y;
-        const l = Math.hypot(tx, ty) || 1;
-        let nx = -ty / l, ny = tx / l;
-        if (ny < 0) { nx = -nx; ny = -ny; }
-        nx *= 0.35; ny = ny * 0.35 + 0.65;
-        const m = Math.hypot(nx, ny) || 1;
-        return [nx / m, ny / m];
-      };
-      for (let i = 1; i < pts.length; i++) {
-        const p0 = pts[i - 1], p1 = pts[i];
-        if (p0.stroke !== p1.stroke) continue;
-        const d0 = up(i - 1), d1 = up(i);
-        const corners = [[p0, d0, -0.1], [p1, d1, -0.1], [p1, d1, 1], [p0, d0, 1]];
-        for (const k of [0, 1, 2, 0, 2, 3]) {
-          const [p, d, v] = corners[k];
-          base[n * 2] = p.x; base[n * 2 + 1] = p.y;
-          dir[n * 2] = d[0]; dir[n * 2 + 1] = d[1];
-          meta[n * 4] = p.t; meta[n * 4 + 1] = v; meta[n * 4 + 2] = p.u; meta[n * 4 + 3] = p.seed;
-          pos[n * 3] = p.x; pos[n * 3 + 1] = p.y; pos[n * 3 + 2] = 0;
-          n++;
-        }
-      }
-      g.setDrawRange(0, n);
-      for (const k of ['position', 'aBase', 'aDir', 'aMeta']) g.attributes[k].needsUpdate = true;
+      for (const k of ['aStart', 'aVel', 'aMeta']) g.attributes[k].needsUpdate = true;
     },
   };
 }
