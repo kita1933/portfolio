@@ -4,7 +4,7 @@
  *  1. 最初は真っ暗。かすかな光の粒だけが漂い、「タップして、くるくる回してください」と案内
  *  2. タップ（クリック）したまま円を描くと、光の粒子が渦を巻いて集まってくる
  *  3. 十分に回すと、粒子が「FOR THE NEXT」・ロゴ・Partnership の形に集まり、
- *     光がはじけて近未来の背景（光のグリッドの床・街のシルエット・光の輪・流れる光）が現れる
+ *     光がはじけて近未来の背景（光のグリッドの床・浮かぶ光の結晶・オーロラ・光の輪・流れる光）が現れる
  *  - 「スキップ」で自動的に現れる。同じタブで2回目以降は自動で現れる（sessionStorage）
  *  - キーボードでナビにフォーカスした場合も自動で現れる
  *  - 「視差効果を減らす」設定では、最初から現れた状態の静止画
@@ -21,8 +21,8 @@ const MOBILE = window.matchMedia('(max-width: 768px)').matches
 const TOUCH = window.matchMedia('(pointer: coarse)').matches;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = MOBILE
-  ? { particles: 3800, towers: 110, streaks: 70, maxDpr: 1.5, minDpr: 0.75, step: 2 }
-  : { particles: 8500, towers: 220, streaks: 150, maxDpr: 1.75, minDpr: 1, step: 2 };
+  ? { particles: 3800, crystals: 16, streaks: 70, maxDpr: 1.5, minDpr: 0.75, step: 2 }
+  : { particles: 8500, crystals: 30, streaks: 150, maxDpr: 1.75, minDpr: 1, step: 2 };
 const STORE = 'kikumi-hero-revealed';
 const ROTATIONS = 2.5; // 何周まわすと現れるか
 const TAU = Math.PI * 2;
@@ -83,7 +83,7 @@ async function start() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 1500);
   const sky = makeSky(shared);
-  scene.add(sky, makeFloor(shared), makeTowers(shared, R), makePortal(shared), makeStreaks(shared, R));
+  scene.add(sky, makeFloor(shared), makeCrystals(shared, R), makeAurora(shared), makePortal(shared), makeStreaks(shared, R));
   const post = makePost(shared);
   const dust = makeParticles(shared, R);
 
@@ -601,79 +601,134 @@ function makeFloor(shared) {
   return m;
 }
 
-/** 街のシルエット（窓の光・縁の光るライン）。現れる時に地面から立ち上がる */
-function makeTowers(shared, R) {
-  const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+/**
+ * 宙に浮かぶ光の結晶（多面体）。ゆっくり回りながら上下に漂い、
+ * 縁と輪郭が光り、表面を光の帯が流れる。現れる時は手前から順に下から浮かび上がる
+ */
+function makeCrystals(shared, R) {
+  const geo = new THREE.OctahedronGeometry(1, 0);
   const mat = new THREE.ShaderMaterial({
     uniforms: shared,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
-      varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vId; varying float vRise;
+      varying vec3 vW; varying vec3 vN; varying float vId; varying float vRise; varying float vLy;
       ${GLSL}
+      vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+      vec3 rotZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
       void main() {
         mat4 im = mat4(1.0);
         #ifdef USE_INSTANCING
           im = instanceMatrix;
         #endif
         vec3 ib = im[3].xyz;
+        vec3 sc = vec3(length(im[0].xyz), length(im[1].xyz), length(im[2].xyz));
+        float id = hash(ib.xz * 0.37);
         float d0 = clamp(length(ib.xz - vec2(0.0, 16.0)) / 460.0, 0.0, 1.0);
-        float rise = smoothstep(d0 * 0.75, d0 * 0.75 + 0.25, uReveal);
-        vec3 lp = position;
-        lp.y *= rise;
-        vec4 w = modelMatrix * im * vec4(lp, 1.0);
-        vW = w.xyz; vN = normalize(mat3(im) * normal); vUv = uv;
-        vId = hash(ib.xz * 0.13); vRise = rise;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        float rise = smoothstep(d0 * 0.7, d0 * 0.7 + 0.3, uReveal);
+        float a = uTime * (0.08 + id * 0.22) * (id > 0.5 ? 1.0 : -1.0) + id * 6.28;
+        float tilt = (id - 0.5) * 0.5;
+        vec3 lp = rotZ(rotY(position * sc, a), tilt);
+        vec3 ln = rotZ(rotY(normal, a), tilt);
+        float bob = sin(uTime * (0.35 + id * 0.4) + id * 20.0) * (0.6 + sc.y * 0.06);
+        vec3 w = ib + lp + vec3(0.0, bob - (1.0 - rise) * (12.0 + sc.y), 0.0);
+        vW = w; vN = ln; vId = id; vRise = rise; vLy = position.y;
+        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vId; varying float vRise;
+      varying vec3 vW; varying vec3 vN; varying float vId; varying float vRise; varying float vLy;
       ${GLSL}
       void main() {
         if (vRise < 0.002) discard;
         vec3 n = normalize(vN);
+        vec3 v = normalize(cameraPosition - vW);
+        float fr = pow(1.0 - abs(dot(n, v)), 2.2);
+        float diff = max(dot(n, normalize(vec3(-0.35, 0.8, 0.45))), 0.0);
+        // 面の境目（稜線）を光らせる
+        float edge = clamp(length(fwidth(n)) * 9.0, 0.0, 1.0);
+        // 表面を上下に流れる光の帯
+        float bandPos = fract(uTime * (0.12 + vId * 0.1) + vId) * 2.6 - 1.3;
+        float band = exp(-pow((vLy - bandPos) / 0.07, 2.0));
+        vec3 tint = mix(CYAN, MINT, vId);
+        // 面はほとんど透明なガラス、稜線と輪郭だけが光る
+        vec3 col = tint * (0.012 + diff * 0.05) + tint * fr * 0.6 + mix(tint, vec3(1.0), 0.55) * edge * 1.8 + vec3(0.75, 1.0, 0.95) * band * 0.3;
         float dist = length(vW - cameraPosition);
-        vec3 col = n.y > 0.5 ? vec3(0.02, 0.04, 0.05) : vec3(0.008, 0.013, 0.022);
-        // 窓
-        if (abs(n.y) < 0.5) {
-          vec2 wc = abs(n.x) > 0.5 ? vW.zy : vW.xy;
-          vec2 q = wc * vec2(0.9, 1.4);
-          vec2 cell = floor(q), f = fract(q);
-          float win = step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7);
-          float h = hash(cell + vId * 37.0);
-          float lit = step(0.7, h) * (0.55 + 0.45 * sin(uTime * (0.4 + h * 1.5) + h * 30.0));
-          vec3 wcol = h > 0.95 ? vec3(1.0, 0.82, 0.55) : mix(CYAN, MINT, fract(h * 7.0));
-          col += wcol * win * lit * 0.75;
-          // 反射のグラデーション
-          col += HOR * 0.35 * smoothstep(0.0, 40.0, vW.y) * (1.0 - abs(dot(n, normalize(cameraPosition - vW))));
-        }
-        // 縁の光るライン
-        vec2 e = min(vUv, 1.0 - vUv);
-        float ew = min(e.x, e.y);
-        float edge = 1.0 - smoothstep(0.0, fwidth(ew) * 1.6, ew);
-        col += mix(MINT, CYAN, vId) * edge * 0.55;
-        // 立ち上がる時の上端の光
-        col += CYAN * (1.0 - vRise) * 1.5 * step(0.5, n.y);
-        gl_FragColor = vec4(haze(col, dist), 1.0);
+        float fade = exp(-dist * 0.0035) * vRise;
+        gl_FragColor = vec4(col * fade, 1.0);
       }`,
   });
   const list = [];
   const rnd = (a, b) => a + (b - a) * R();
-  for (let i = 0; i < Q.towers; i++) {
+  for (let i = 0; i < Q.crystals; i++) {
     const side = R() < 0.5 ? -1 : 1;
-    const near = i < Q.towers * 0.35;
-    const x = side * (near ? rnd(12, 26) : rnd(26, 160));
-    const z = near ? rnd(-8, -360) : rnd(-40, -420);
-    const far = Math.min(1, -z / 400);
-    const h = rnd(10, 40) * (0.6 + far * 1.6) * (near ? 0.8 : 1.2);
-    list.push([x, z, rnd(4, 10), h, rnd(4, 10)]);
+    const z = -rnd(20, 360);
+    const far = -z / 360;
+    // 中央（文字の後ろ）は空けて、両脇の空中に奥行きをもって散らす
+    const x = side * (18 + far * 50 + rnd(0, 26 + far * 120));
+    const h = rnd(2.2, 5.5) * (0.8 + far * 2.4) * (i % 7 === 0 ? 1.7 : 1);
+    const y = rnd(6, 16) + h + far * rnd(10, 70);
+    list.push([x, y, z, h * rnd(0.32, 0.5), h, h * rnd(0.32, 0.5)]);
   }
   const mesh = new THREE.InstancedMesh(geo, mat, list.length);
   const m = new THREE.Matrix4();
-  list.forEach(([x, z, w, h, d], i) => {
-    m.makeScale(w, h, d).setPosition(x, 0, z);
+  list.forEach(([x, y, z, w, h, d], i) => {
+    m.makeScale(w, h, d).setPosition(x, y, z);
     mesh.setMatrixAt(i, m);
   });
   mesh.frustumCulled = false;
   return mesh;
+}
+
+/** 奥の空に揺れるオーロラのような光のカーテン */
+function makeAurora(shared) {
+  const group = new THREE.Group();
+  const mk = (seed, y, z, strength, hue) => {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ...shared, uSeed: { value: seed }, uStrength: { value: strength }, uHue: { value: hue } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        uniform float uSeed;
+        ${GLSL}
+        void main() {
+          vec3 p = position;
+          float x = p.x;
+          p.y += sin(x * 0.006 + uTime * 0.22 + uSeed) * 22.0 + sin(x * 0.017 - uTime * 0.35 + uSeed * 2.0) * 8.0;
+          p.z += sin(x * 0.004 + uTime * 0.12 + uSeed * 3.0) * 70.0;
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv;
+        uniform float uSeed, uStrength, uHue;
+        ${GLSL}
+        void main() {
+          float y = vUv.y;
+          float curtain = smoothstep(0.0, 0.1, y) * pow(1.0 - y, 1.8);
+          // 縦に走る光の筋（ゆっくり流れる）
+          float rays = 0.35 + 0.65 * noise(vec2(vUv.x * 90.0 + uSeed * 10.0, uTime * 0.25 + uSeed));
+          rays *= 0.6 + 0.4 * noise(vec2(vUv.x * 14.0 - uTime * 0.05, uSeed));
+          float fx = smoothstep(0.0, 0.2, vUv.x) * (1.0 - smoothstep(0.8, 1.0, vUv.x));
+          vec3 c = mix(mix(MINT, CYAN, uHue), vec3(0.55, 0.5, 1.0), smoothstep(0.45, 1.0, y) * 0.5);
+          float a = curtain * rays * fx * uStrength * smoothstep(0.35, 1.0, uReveal);
+          // 下の縁は明るく
+          a += smoothstep(0.0, 0.03, y) * (1.0 - smoothstep(0.03, 0.12, y)) * fx * uStrength * 0.6 * rays * smoothstep(0.35, 1.0, uReveal);
+          gl_FragColor = vec4(c * a, a);
+        }`,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1500, 150, 240, 1), mat);
+    m.position.set(0, y, z);
+    m.frustumCulled = false;
+    return m;
+  };
+  group.add(mk(0.0, 95, -620, 0.7, 0.2));
+  group.add(mk(2.3, 125, -680, 0.5, 0.8));
+  group.add(mk(4.7, 75, -560, 0.38, 0.5));
+  return group;
 }
 
 /** 奥に浮かぶ光の輪（回した方向に回る） */

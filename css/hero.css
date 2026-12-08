@@ -47,6 +47,12 @@ html.hero-pending body > header { background: #000; }
 /* ロゴを暗い背景で引き立てる */
 body > header .logo .logo-image { filter: drop-shadow(0 0 14px rgba(70, 255, 150, 0.35)); }
 
+/* ---------- ナビはロゴと Partnership のちょうど真ん中に（上下の間隔をそろえる） ---------- */
+body > header { --hero-gap: clamp(22px, 4.2vh, 44px); }
+body > header > nav { margin: var(--hero-gap) 0 0; }
+body > header > nav ul li { margin: 0 20px; }
+body > header > .partnership { margin-top: var(--hero-gap); }
+
 /* ---------- ナビ（Home・Portfolio・Contact）：文字と下のラインをレーザーの光が流れる ---------- */
 body > header nav ul li a {
   position: relative;
