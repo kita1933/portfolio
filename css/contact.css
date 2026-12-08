@@ -245,8 +245,12 @@ body > footer {
 }
 body > footer p { margin: 0; }
 
+/* 下のナビと重ならないように */
+html.screens .contact-section { padding-bottom: 96px; }
+
 @media (max-width: 768px) {
   .contact-section { padding: 72px 20px 56px; min-height: 480px; }
+  html.screens .contact-section { padding-bottom: 84px; }
   .contact-lead { margin-bottom: 46px; }
   .contact-cta { padding: 24px 38px 24px 48px; font-size: 18px; gap: 14px; }
   .contact-section::before { height: 44%; }

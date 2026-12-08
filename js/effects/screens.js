@@ -4,7 +4,8 @@
  *  - ページはスクロールせず、トップ（header）だけが画面いっぱいに表示される
  *  - トップのナビで Portfolio / Contact を選ぶと、ロゴや文字が光の粒子にほどけて渦を巻き、
  *    暗いうちに移動 → 光の輪（Contact はボタンの形）にまとまる → 光がはじけて次の画面が現れる
- *  - Portfolio / Contact の画面では右上の「TOP」でトップへ戻る（ブラウザの戻る／進むにも対応）
+ *  - Portfolio / Contact の画面では、下のナビ（TOP・PORTFOLIO・CONTACT）でどの画面へも移動できる
+ *    （ブラウザの戻る／進むにも対応）
  *  - URL：#portfolio / #contact（共有リンク #works/<id> は Portfolio の画面で開く）
  *  - 縦が短い画面（スマホ横向きなど）では通常どおりスクロールできるページのまま
  *  - 動きを減らす設定では、光の演出の代わりに短い暗転で切り替える
@@ -51,18 +52,23 @@ function init() {
   };
   const apply = (name) => {
     root.dataset.screen = name;
+    links.forEach((l) => {
+      if (l.dataset.screenLink === name) l.setAttribute('aria-current', 'page');
+      else l.removeAttribute('aria-current');
+    });
     const on = new Set(parts(name));
     // 見えていない画面にはフォーカスが移らないように（Tab で別の画面へスクロールしてしまうのを防ぐ）
     all.forEach((el) => { el.inert = LOCK.matches && !on.has(el); });
   };
 
-  // ---- トップへ戻るボタン
-  const topBtn = document.createElement('a');
-  topBtn.className = 'screen-top';
-  topBtn.href = '#top';
-  topBtn.setAttribute('aria-label', 'トップへ戻る');
-  topBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg><span>TOP</span>';
-  document.body.appendChild(topBtn);
+  // ---- 下のナビ（Portfolio / Contact の画面から、どの画面へも移動できる）
+  const nav = document.createElement('nav');
+  nav.className = 'screen-nav';
+  nav.setAttribute('aria-label', '画面の切り替え');
+  nav.innerHTML = [['top', '#top', 'TOP'], ['portfolio', '#portfolio', 'PORTFOLIO'], ['contact', '#contact', 'CONTACT']]
+    .map(([k, h, t]) => `<a href="${h}" data-screen-link="${k}"><span>${t}</span></a>`).join('');
+  document.body.appendChild(nav);
+  const links = [...nav.querySelectorAll('a')];
 
   // ---- 最初の画面
   apply(current);
@@ -115,7 +121,7 @@ function init() {
     const name = screenFromHash(href);
     e.preventDefault();
     if (name === current) return;
-    // トップから来た画面で「TOP」を押した時は履歴を戻る（戻るボタンと同じ動き）
+    // トップから来た画面で「TOP」を選んだ時は履歴を戻る（戻るボタンと同じ動き）
     if (name === 'top' && history.state && history.state.screen === current && history.state.from === 'top') {
       history.back();
       return;

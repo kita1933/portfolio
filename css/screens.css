@@ -29,6 +29,7 @@
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     box-sizing: border-box;
+    padding-bottom: 96px; /* 下のナビと重ならないように */
   }
   html.screens #contact {
     height: calc(100vh - var(--screen-foot, 48px));
@@ -60,10 +61,9 @@ html.screens.ig-webgl #portfolio-list > .portfolio-gallery { display: none; }
 html.screens.ig-webgl #portfolio-list .button-container {
   position: fixed;
   z-index: 40;
-  left: 50%;
-  bottom: clamp(18px, 5vh, 44px);
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
   margin: 0;
-  transform: translateX(-50%);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.6s ease, visibility 0s 0.6s;
@@ -112,55 +112,81 @@ html.screens.ig-webgl #loadMoreBtn:focus-visible {
 }
 html.screens.ig-webgl #loadMoreBtn:hover::after { left: auto; transform: translate(2px, -2px); }
 
-/* ---------- 右上の「TOP」 ---------- */
-.screen-top {
+/* ---------- 下のナビ（TOP・PORTFOLIO・CONTACT） ---------- */
+.screen-nav {
   position: fixed;
   z-index: 45;
-  top: max(14px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 16px 0 12px;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 2px;
+  padding: 5px;
   border-radius: 999px;
-  border: 1px solid rgba(160, 240, 255, 0.35);
-  background: rgba(0, 18, 24, 0.5);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  color: #e9fbff;
-  font: 400 12px/1 Inter, sans-serif;
-  letter-spacing: 0.2em;
-  text-decoration: none;
-  box-shadow: 0 0 16px rgba(60, 240, 220, 0.14);
+  border: 1px solid rgba(160, 240, 255, 0.26);
+  background: rgba(0, 16, 22, 0.58);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 24px rgba(60, 240, 220, 0.14), inset 0 0 14px rgba(90, 255, 220, 0.06);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-6px);
-  transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s 0.5s, background 0.3s ease, box-shadow 0.3s ease;
+  transform: translate(-50%, 10px);
+  transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s 0.5s;
 }
-.screen-top svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: #7ff6e4;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 0.3s ease;
-}
-html.screens:not([data-screen="top"]):not(.ig-focus) .screen-top {
+html.screens:not([data-screen="top"]):not(.ig-focus) .screen-nav {
   opacity: 1;
   visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 0.8s ease 0.8s, transform 0.8s ease 0.8s, visibility 0s;
+}
+html.screens[data-screen="contact"] .screen-nav { bottom: calc(var(--screen-foot, 48px) + 10px); }
+.screen-nav a {
+  position: relative;
+  display: block;
+  padding: 12px 18px 13px;
+  border-radius: 999px;
+  overflow: hidden;
+  color: rgba(225, 250, 255, 0.66);
+  font: 400 11px/1 Inter, sans-serif;
+  letter-spacing: 0.24em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.3s ease, background 0.3s ease;
+}
+.screen-nav a span { position: relative; padding-left: 0.24em; }
+/* 今いる画面：光のレーザーが下を流れ続ける */
+.screen-nav a::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 6px;
+  height: 1px;
+  background:
+    linear-gradient(90deg, transparent, #ffffff 45%, #7ff6e4 55%, transparent) no-repeat -60% 0 / 40% 100%,
+    linear-gradient(90deg, transparent, rgba(127, 246, 228, 0.5) 25%, rgba(127, 246, 228, 0.5) 75%, transparent);
+  box-shadow: 0 0 6px rgba(127, 246, 228, 0.7);
+  opacity: 0;
+  transform: scaleX(0.3);
+  transition: opacity 0.3s ease, transform 0.4s ease;
+}
+.screen-nav a[aria-current="page"] {
+  color: #ffffff;
+  background: rgba(127, 246, 228, 0.1);
+  text-shadow: 0 0 10px rgba(127, 246, 228, 0.7);
+}
+.screen-nav a[aria-current="page"]::after,
+.screen-nav a:hover::after,
+.screen-nav a:focus-visible::after {
+  opacity: 1;
   transform: none;
-  transition: opacity 0.8s ease 0.8s, transform 0.8s ease 0.8s, visibility 0s, background 0.3s ease, box-shadow 0.3s ease;
+  animation: laser-run 1.8s cubic-bezier(0.6, 0, 0.4, 1) infinite;
 }
-.screen-top:hover,
-.screen-top:focus-visible {
-  background: rgba(10, 70, 80, 0.65);
-  box-shadow: 0 0 24px rgba(80, 255, 220, 0.35);
-  outline: none;
+.screen-nav a:hover,
+.screen-nav a:focus-visible { color: #ffffff; outline: none; }
+@keyframes laser-run {
+  from { background-position: -60% 0, 0 0; }
+  to { background-position: 160% 0, 0 0; }
 }
-.screen-top:hover svg { transform: translateY(-2px); }
 
 /* ---------- 切り替え演出の重ね絵 ---------- */
 .screen-warp {
@@ -181,14 +207,15 @@ html.screens:not([data-screen="top"]):not(.ig-focus) .screen-top {
 }
 .screen-fade.is-on { opacity: 1; }
 
+/* Portfolio の画面：ギャラリー下の作品の操作ボタンを、下のナビの分だけ上へ */
+html.screens .ig.is-mobile.is-webgl .ig-mobile-ui { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px); }
+html.screens .ig .ig-brand,
+html.screens .ig .ig-hint { bottom: calc(clamp(20px, 5vh, 48px) + 6px); }
+
 @media (max-width: 768px) {
-  /* スマホ：「もっと見る」は右上の TOP の下（下は作品の操作ボタンがあるため） */
-  html.screens.ig-webgl #portfolio-list .button-container {
-    left: auto;
-    bottom: auto;
-    top: calc(max(14px, env(safe-area-inset-top)) + 50px);
-    right: max(14px, env(safe-area-inset-right));
-    transform: none;
-  }
   html.screens.ig-webgl #loadMoreBtn { height: 40px; box-sizing: border-box; padding: 0 16px 0 18px; font-size: 12px; }
+  .screen-nav a { padding: 12px 14px 13px; font-size: 10.5px; letter-spacing: 0.2em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-nav a::after { animation: none !important; }
 }
