@@ -180,12 +180,17 @@ video {
   /* ヘッダーナビゲーション */
   header nav ul {
     flex-direction: column;
-    gap: 15px;
+    gap: 2px;
+  }
+
+  /* 縦並びの時は負のマージンで項目が重なり、押す場所がずれるため 0 に（押せる範囲を1項目ずつ確保） */
+  header nav ul li {
+    margin: 0 20px;
   }
 
   header nav ul li a {
     font-size: 1.2em;
-    padding: 8px 16px;
+    padding: 6px 16px;
   }
 
   /* ポートフォリオセクション */
