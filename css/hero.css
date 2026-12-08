@@ -78,8 +78,8 @@ body > header nav ul li:nth-child(3) a { animation-delay: 0.9s; }
 body > header nav ul li a::after {
   content: "";
   position: absolute;
-  left: 14%;
-  right: 8%;
+  left: 6%;
+  right: 6%;
   bottom: 2px;
   height: 1px;
   background:

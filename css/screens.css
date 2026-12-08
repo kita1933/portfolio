@@ -11,7 +11,9 @@
     overflow: hidden;
     overscroll-behavior: none;
   }
+  /* トップでは指でなぞってオーロラを描けるように（ページはスクロールしないため） */
   html.screens body > header {
+    touch-action: none;
     height: 100vh;
     height: 100dvh;
     min-height: 0;

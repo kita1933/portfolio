@@ -83,9 +83,11 @@ async function start() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 1500);
   const sky = makeSky(shared);
-  scene.add(sky, makeFloor(shared), makeCrystals(shared, R), makeAurora(shared), makePortal(shared), makeStreaks(shared, R));
+  scene.add(sky, makeCrystals(shared, R), makeAurora(shared), makePortal(shared), makeStreaks(shared, R));
   const post = makePost(shared);
   const dust = makeParticles(shared, R);
+  const trail = REDUCED ? null : makeAuroraTrail(shared);
+  if (trail) dust.scene.add(trail.mesh);
 
   // ---- サイズと粒子の行き先（文字・ロゴの形）
   let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, Q.maxDpr), baseFov = 55;
@@ -163,6 +165,7 @@ async function start() {
     dust.uniforms.uPointer.value.copy(st.pointer);
     dust.uniforms.uTouch.value = st.touch;
     if (ui) ui.update(st.shown, st.revealAt >= 0);
+    if (trail) trail.update(t, Math.min(W, H));
 
     // カメラ：現れると少し前へ。マウスでわずかに視点が動く
     mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 2);
@@ -227,6 +230,17 @@ async function start() {
   };
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); }).observe(header);
   document.addEventListener('visibilitychange', update);
+  // 指・カーソルが通った所にオーロラ（現れた後）
+  if (trail) {
+    const feed = (e, fresh) => {
+      if (st.revealAt < 0) return;
+      const r = header.getBoundingClientRect();
+      trail.add(e.clientX - r.left, r.height - (e.clientY - r.top), shared.uTime.value, fresh);
+    };
+    header.addEventListener('pointerdown', (e) => feed(e, true), { passive: true });
+    header.addEventListener('pointermove', (e) => feed(e, false), { passive: true });
+    header.addEventListener('pointerleave', () => trail.cut());
+  }
   header.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     const r = header.getBoundingClientRect();
@@ -235,7 +249,7 @@ async function start() {
   }, { passive: true });
   let rt;
   new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { resize(); }, 150); }).observe(header);
-  header.__hero = { st, reveal: () => startAuto(0) }; // 確認用
+  header.__hero = { st, trail, reveal: () => startAuto(0) }; // 確認用
   update();
 }
 
@@ -560,47 +574,6 @@ function makeSky(shared) {
   return m;
 }
 
-/** 光のグリッドの床（奥から手前へ流れ、現れる時は手前から奥へ広がる） */
-function makeFloor(shared) {
-  const mat = new THREE.ShaderMaterial({
-    uniforms: shared,
-    vertexShader: VS,
-    fragmentShader: /* glsl */ `
-      varying vec3 vW; varying vec3 vN; varying vec2 vUv;
-      ${GLSL}
-      float grid(vec2 q) { vec2 g = abs(fract(q - 0.5) - 0.5) / fwidth(q); return 1.0 - min(min(g.x, g.y), 1.0); }
-      void main() {
-        vec2 p = vW.xz;
-        float dist = length(vW - cameraPosition);
-        vec2 q = vec2(p.x, p.y + uTime * 5.0);
-        float l1 = grid(q / 4.0), l2 = grid(q / 20.0);
-        float fade = exp(-dist * 0.009);
-        vec3 col = vec3(0.003, 0.008, 0.012) + HOR * 0.5 * smoothstep(60.0, 420.0, dist);
-        col += CYAN * l1 * 0.32 * fade + MINT * l2 * 0.75 * fade;
-        // 中央の通りの光るライン
-        float ax = abs(p.x);
-        col += MINT * exp(-pow((ax - 7.0) / 0.09, 2.0)) * exp(-dist * 0.005);
-        col += CYAN * exp(-pow(ax / 0.06, 2.0)) * 0.5 * exp(-dist * 0.005) * (0.6 + 0.4 * step(0.5, fract(p.y * 0.1 + uTime * 0.8)));
-        // ときどき広がる光の波
-        float pr = fract(uTime * 0.12);
-        col += CYAN * exp(-pow((dist - pr * 320.0) / 4.0, 2.0)) * (1.0 - pr) * (l1 + l2) * 1.6;
-        // 現れる：手前から奥へ
-        float front = uReveal * 460.0;
-        float vis = 1.0 - smoothstep(front - 40.0, front, dist);
-        float edge = exp(-pow((dist - front) / 7.0, 2.0)) * (1.0 - uReveal) * smoothstep(0.0, 0.04, uReveal);
-        col = col * vis + CYAN * edge * 2.0 * (l1 + 0.15);
-        // 回している間、うっすら見え始める
-        col += CYAN * l1 * fade * uEnergy * 0.1 * (1.0 - uReveal);
-        gl_FragColor = vec4(col, 1.0);
-      }`,
-  });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), mat);
-  m.rotation.x = -Math.PI / 2;
-  m.position.z = -400;
-  m.frustumCulled = false;
-  return m;
-}
-
 /**
  * 宙に浮かぶ光の結晶（多面体）。ゆっくり回りながら上下に漂い、
  * 縁と輪郭が光り、表面を光の帯が流れる。現れる時は手前から順に下から浮かび上がる
@@ -787,7 +760,7 @@ function makePortal(shared) {
   return group;
 }
 
-/** 床の近くや空中を流れる光（手前へ） */
+/** 空中を流れる光（手前へ） */
 function makeStreaks(shared, R) {
   const geo = new THREE.PlaneGeometry(0.16, 10).rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
@@ -824,14 +797,133 @@ function makeStreaks(shared, R) {
   const mesh = new THREE.InstancedMesh(geo, mat, Q.streaks);
   const m = new THREE.Matrix4();
   for (let i = 0; i < Q.streaks; i++) {
-    const air = R() < 0.4;
-    const x = (R() < 0.5 ? -1 : 1) * (air ? 4 + R() * 60 : 1 + R() * 10);
-    const y = air ? 6 + R() * 40 : 0.15 + R() * 0.6;
+    const x = (R() < 0.5 ? -1 : 1) * (4 + R() * 60);
+    const y = 4 + R() * 44;
     m.makeTranslation(x, y, -R() * 420);
     mesh.setMatrixAt(i, m);
   }
   mesh.frustumCulled = false;
   return mesh;
+}
+
+/**
+ * 指・カーソルが通った所に現れるオーロラ（画面座標）
+ * 通った線を下の縁にして、上へ揺らめく光のカーテンが立ち上がり、数秒で消えていく
+ */
+function makeAuroraTrail(shared) {
+  const LIFE = 4.5; // 秒
+  const MAXP = 240;
+  const MAXS = MAXP; // 線分の数
+  const pos = new Float32Array(MAXS * 6 * 3);
+  const base = new Float32Array(MAXS * 6 * 2);
+  const dir = new Float32Array(MAXS * 6 * 2);
+  const meta = new Float32Array(MAXS * 6 * 4);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aBase', new THREE.BufferAttribute(base, 2));
+  g.setAttribute('aDir', new THREE.BufferAttribute(dir, 2));
+  g.setAttribute('aMeta', new THREE.BufferAttribute(meta, 4));
+  g.setDrawRange(0, 0);
+  const uniforms = { uTime: shared.uTime, uH: { value: 200 }, uLife: { value: LIFE } };
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      attribute vec2 aBase, aDir;
+      attribute vec4 aMeta; // 生まれた時刻・高さ方向(0〜1)・線に沿った長さ・ゆらぎ
+      uniform float uH, uLife;
+      varying float vV, vU, vAge, vSeed;
+      ${GLSL}
+      void main() {
+        float age = uTime - aMeta.x;
+        float v = aMeta.y;
+        float grow = smoothstep(0.0, 0.6, age);
+        float h = uH * (0.6 + 0.7 * noise(vec2(aMeta.z * 0.006 + uTime * 0.25, aMeta.w))) * grow;
+        vec2 p = aBase + aDir * (v * h);
+        p.x += max(v, 0.0) * sin(uTime * 0.9 + aMeta.z * 0.015 + aMeta.w * 6.0) * 22.0;
+        vV = v; vU = aMeta.z; vAge = age; vSeed = aMeta.w;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uLife;
+      varying float vV, vU, vAge, vSeed;
+      ${GLSL}
+      void main() {
+        float v = clamp(vV, 0.0, 1.0);
+        float life = smoothstep(0.0, 0.25, vAge) * (1.0 - smoothstep(uLife * 0.35, uLife, vAge));
+        float curtain = smoothstep(-0.1, 0.04, vV) * pow(1.0 - v, 1.7);
+        float rim = exp(-pow((vV - 0.03) / 0.05, 2.0));
+        // 縦に走る光の筋
+        float rays = 0.4 + 0.6 * noise(vec2(vU * 0.06 + vSeed * 13.0, uTime * 0.7));
+        rays *= 0.55 + 0.45 * noise(vec2(vU * 0.014 - uTime * 0.2, vSeed * 3.0));
+        vec3 c = mix(MINT, CYAN, smoothstep(0.0, 0.55, v));
+        c = mix(c, vec3(0.62, 0.48, 1.0), smoothstep(0.5, 1.0, v) * 0.65);
+        float a = (curtain * 1.25 + rim * 0.9) * rays * life;
+        gl_FragColor = vec4(c * a, a);
+      }`,
+  });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -1;
+
+  const pts = [];
+  let stroke = 0, dirty = false;
+  return {
+    mesh,
+    cut() { stroke++; },
+    add(x, y, t, fresh) {
+      const last = pts[pts.length - 1];
+      if (fresh || !last || last.stroke !== stroke) {
+        if (fresh) stroke++;
+      } else {
+        const d = Math.hypot(x - last.x, y - last.y);
+        if (d < 7) return;
+        if (d > 180) stroke++;
+      }
+      const prev = pts[pts.length - 1];
+      const same = prev && prev.stroke === stroke;
+      pts.push({ x, y, t, stroke, u: same ? prev.u + Math.hypot(x - prev.x, y - prev.y) : Math.random() * 1000, seed: Math.random() });
+      if (pts.length > MAXP) pts.shift();
+      dirty = true;
+    },
+    update(t, size) {
+      uniforms.uH.value = Math.max(150, size * 0.42);
+      while (pts.length && t - pts[0].t > LIFE) { pts.shift(); dirty = true; }
+      if (!dirty) return;
+      dirty = false;
+      let n = 0;
+      const up = (i) => {
+        // 線の向きに垂直で「上」を向く方向（縦の線でも上へ立ち上がるように真上と混ぜる）
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+        let tx = b.x - a.x, ty = b.y - a.y;
+        const l = Math.hypot(tx, ty) || 1;
+        let nx = -ty / l, ny = tx / l;
+        if (ny < 0) { nx = -nx; ny = -ny; }
+        nx *= 0.35; ny = ny * 0.35 + 0.65;
+        const m = Math.hypot(nx, ny) || 1;
+        return [nx / m, ny / m];
+      };
+      for (let i = 1; i < pts.length; i++) {
+        const p0 = pts[i - 1], p1 = pts[i];
+        if (p0.stroke !== p1.stroke) continue;
+        const d0 = up(i - 1), d1 = up(i);
+        const corners = [[p0, d0, -0.1], [p1, d1, -0.1], [p1, d1, 1], [p0, d0, 1]];
+        for (const k of [0, 1, 2, 0, 2, 3]) {
+          const [p, d, v] = corners[k];
+          base[n * 2] = p.x; base[n * 2 + 1] = p.y;
+          dir[n * 2] = d[0]; dir[n * 2 + 1] = d[1];
+          meta[n * 4] = p.t; meta[n * 4 + 1] = v; meta[n * 4 + 2] = p.u; meta[n * 4 + 3] = p.seed;
+          pos[n * 3] = p.x; pos[n * 3 + 1] = p.y; pos[n * 3 + 2] = 0;
+          n++;
+        }
+      }
+      g.setDrawRange(0, n);
+      for (const k of ['position', 'aBase', 'aDir', 'aMeta']) g.attributes[k].needsUpdate = true;
+    },
+  };
 }
 
 /** 仕上げ：周辺減光・現れる瞬間の光 */
