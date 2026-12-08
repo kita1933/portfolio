@@ -33,11 +33,11 @@ html.hero-pending body > header { background: #000; }
 /* 「FOR THE NEXT」 */
 .hero-catch {
   margin: 0 0 0.35em;
-  padding-left: 0.3em; /* 文字間隔ぶん右に寄るのを補正 */
-  font-family: Inter, Arial, sans-serif;
-  font-weight: 200;
-  font-size: clamp(1.7rem, 6.6vw, 5.6rem);
-  letter-spacing: 0.3em;
+  padding-left: 0.2em; /* 文字間隔ぶん右に寄るのを補正 */
+  font-family: Orbitron, Inter, Arial, sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.5rem, 5.4vw, 4.6rem);
+  letter-spacing: 0.2em;
   line-height: 1.1;
   white-space: nowrap;
   text-align: center;
@@ -236,7 +236,7 @@ body > header > .hero-ui {
 @media (max-width: 768px) {
   /* スマホでもトップは画面いっぱい（下の Portfolio が見えないように） */
   body > header { min-height: 100vh; min-height: 100svh; }
-  .hero-catch { font-size: clamp(1.4rem, 7.2vw, 2.6rem); margin-bottom: 0.25em; }
+  .hero-catch { font-size: clamp(1.2rem, 7.4vw, 2.4rem); margin-bottom: 0.25em; }
   .hero-guide__text { font-size: 14px; }
   .hero-skip { right: 14px; bottom: 14px; }
 }

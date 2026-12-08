@@ -21,8 +21,8 @@ const MOBILE = window.matchMedia('(max-width: 768px)').matches
 const TOUCH = window.matchMedia('(pointer: coarse)').matches;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = MOBILE
-  ? { particles: 3800, crystals: 16, streaks: 70, maxDpr: 1.5, minDpr: 0.75, step: 2 }
-  : { particles: 8500, crystals: 30, streaks: 150, maxDpr: 1.75, minDpr: 1, step: 2 };
+  ? { particles: 3800, streaks: 70, maxDpr: 1.5, minDpr: 0.75, step: 2 }
+  : { particles: 8500, streaks: 150, maxDpr: 1.75, minDpr: 1, step: 2 };
 const STORE = 'kikumi-hero-revealed';
 const ROTATIONS = 2.5; // 何周まわすと現れるか
 const TAU = Math.PI * 2;
@@ -83,7 +83,7 @@ async function start() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 1500);
   const sky = makeSky(shared);
-  scene.add(sky, makeCrystals(shared, R), makeAurora(shared), makePortal(shared), makeStreaks(shared, R));
+  scene.add(sky, makeAurora(shared), makePortal(shared), makeStreaks(shared, R));
   const post = makePost(shared);
   const dust = makeParticles(shared, R);
   const trail = REDUCED ? null : makeDustTrail();
@@ -105,6 +105,10 @@ async function start() {
     camera.updateProjectionMatrix();
     post.uniforms.uAspect.value = aspect;
     dust.resize(W, H, dpr);
+    // 「FOR THE NEXT」のフォント（Orbitron）が読み込まれてから文字の形を取る（最長 1.5 秒待つ）
+    if (document.fonts && document.fonts.load) {
+      await Promise.race([document.fonts.load('600 48px Orbitron').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+    }
     await dust.setTargets(sampleTargets(W, H));
   };
 
@@ -573,85 +577,6 @@ function makeSky(shared) {
   m.renderOrder = -10;
   m.frustumCulled = false;
   return m;
-}
-
-/**
- * 宙に浮かぶ光の結晶（多面体）。ゆっくり回りながら上下に漂い、
- * 縁と輪郭が光り、表面を光の帯が流れる。現れる時は手前から順に下から浮かび上がる
- */
-function makeCrystals(shared, R) {
-  const geo = new THREE.OctahedronGeometry(1, 0);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: shared,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `
-      varying vec3 vW; varying vec3 vN; varying float vId; varying float vRise; varying float vLy;
-      ${GLSL}
-      vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
-      vec3 rotZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
-      void main() {
-        mat4 im = mat4(1.0);
-        #ifdef USE_INSTANCING
-          im = instanceMatrix;
-        #endif
-        vec3 ib = im[3].xyz;
-        vec3 sc = vec3(length(im[0].xyz), length(im[1].xyz), length(im[2].xyz));
-        float id = hash(ib.xz * 0.37);
-        float d0 = clamp(length(ib.xz - vec2(0.0, 16.0)) / 460.0, 0.0, 1.0);
-        float rise = smoothstep(d0 * 0.7, d0 * 0.7 + 0.3, uReveal);
-        float a = uTime * (0.08 + id * 0.22) * (id > 0.5 ? 1.0 : -1.0) + id * 6.28;
-        float tilt = (id - 0.5) * 0.5;
-        vec3 lp = rotZ(rotY(position * sc, a), tilt);
-        vec3 ln = rotZ(rotY(normal, a), tilt);
-        float bob = sin(uTime * (0.35 + id * 0.4) + id * 20.0) * (0.6 + sc.y * 0.06);
-        vec3 w = ib + lp + vec3(0.0, bob - (1.0 - rise) * (12.0 + sc.y), 0.0);
-        vW = w; vN = ln; vId = id; vRise = rise; vLy = position.y;
-        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      varying vec3 vW; varying vec3 vN; varying float vId; varying float vRise; varying float vLy;
-      ${GLSL}
-      void main() {
-        if (vRise < 0.002) discard;
-        vec3 n = normalize(vN);
-        vec3 v = normalize(cameraPosition - vW);
-        float fr = pow(1.0 - abs(dot(n, v)), 2.2);
-        float diff = max(dot(n, normalize(vec3(-0.35, 0.8, 0.45))), 0.0);
-        // 面の境目（稜線）を光らせる
-        float edge = clamp(length(fwidth(n)) * 9.0, 0.0, 1.0);
-        // 表面を上下に流れる光の帯
-        float bandPos = fract(uTime * (0.12 + vId * 0.1) + vId) * 2.6 - 1.3;
-        float band = exp(-pow((vLy - bandPos) / 0.07, 2.0));
-        vec3 tint = mix(CYAN, MINT, vId);
-        // 面はほとんど透明なガラス、稜線と輪郭だけが光る
-        vec3 col = tint * (0.012 + diff * 0.05) + tint * fr * 0.6 + mix(tint, vec3(1.0), 0.55) * edge * 1.8 + vec3(0.75, 1.0, 0.95) * band * 0.3;
-        float dist = length(vW - cameraPosition);
-        float fade = exp(-dist * 0.0035) * vRise;
-        gl_FragColor = vec4(col * fade, 1.0);
-      }`,
-  });
-  const list = [];
-  const rnd = (a, b) => a + (b - a) * R();
-  for (let i = 0; i < Q.crystals; i++) {
-    const side = R() < 0.5 ? -1 : 1;
-    const z = -rnd(20, 360);
-    const far = -z / 360;
-    // 中央（文字の後ろ）は空けて、両脇の空中に奥行きをもって散らす
-    const x = side * (18 + far * 50 + rnd(0, 26 + far * 120));
-    const h = rnd(2.2, 5.5) * (0.8 + far * 2.4) * (i % 7 === 0 ? 1.7 : 1);
-    const y = rnd(6, 16) + h + far * rnd(10, 70);
-    list.push([x, y, z, h * rnd(0.32, 0.5), h, h * rnd(0.32, 0.5)]);
-  }
-  const mesh = new THREE.InstancedMesh(geo, mat, list.length);
-  const m = new THREE.Matrix4();
-  list.forEach(([x, y, z, w, h, d], i) => {
-    m.makeScale(w, h, d).setPosition(x, y, z);
-    mesh.setMatrixAt(i, m);
-  });
-  mesh.frustumCulled = false;
-  return mesh;
 }
 
 /**
