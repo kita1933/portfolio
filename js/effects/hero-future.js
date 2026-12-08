@@ -78,10 +78,6 @@ async function start() {
     uReveal: { value: 0 },
     uEnergy: { value: 0 },
     uSwirl: { value: 0 },
-    // 指・カーソルの位置（画面の 0〜1、y は上向き）と、その反応の強さ。奥のオーロラが反応する
-    uCursor: { value: new THREE.Vector2(0.5, 0.5) },
-    uCursorAmt: { value: 0 },
-    uAspect: { value: 16 / 9 },
   };
   const R = rng(2045);
   const scene = new THREE.Scene();
@@ -119,7 +115,6 @@ async function start() {
   const st = {
     energy: 0, shown: 0, swirl: 0, revealAt: -1, auto: false, autoAt: 0,
     touching: false, pointer: new THREE.Vector2(-9999, -9999), touch: 0,
-    cur: { x: 0.5, y: 0.5, amt: 0 },
   };
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   let seen = false;
@@ -171,13 +166,6 @@ async function start() {
     dust.uniforms.uTouch.value = st.touch;
     if (ui) ui.update(st.shown, st.revealAt >= 0);
     if (trail) trail.update(t, dpr);
-    // 奥のオーロラ：指・カーソルの位置へなめらかに追いかけ、動きが止まると落ち着く
-    const cu = shared.uCursor.value;
-    cu.x += (st.cur.x - cu.x) * Math.min(1, dt * 5);
-    cu.y += (st.cur.y - cu.y) * Math.min(1, dt * 5);
-    st.cur.amt = Math.max(0, st.cur.amt - dt * 0.45);
-    shared.uCursorAmt.value += (st.cur.amt - shared.uCursorAmt.value) * Math.min(1, dt * 3);
-    shared.uAspect.value = W / Math.max(1, H);
 
     // カメラ：現れると少し前へ。マウスでわずかに視点が動く
     mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 2);
@@ -242,15 +230,12 @@ async function start() {
   };
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); }).observe(header);
   document.addEventListener('visibilitychange', update);
-  // 指・カーソル（現れた後）：奥のオーロラが反応し、通った所に光の粒が残る
+  // 指・カーソル（現れた後）：通った所に光の粒が残る
   if (trail) {
     const feed = (e, fresh) => {
       if (st.revealAt < 0) return;
       const r = header.getBoundingClientRect();
       const x = e.clientX - r.left, y = r.height - (e.clientY - r.top);
-      st.cur.x = x / r.width;
-      st.cur.y = y / r.height;
-      st.cur.amt = Math.min(1, st.cur.amt + (fresh ? 0.6 : 0.12));
       trail.add(x, y, shared.uTime.value, fresh);
     };
     header.addEventListener('pointerdown', (e) => feed(e, true), { passive: true });
@@ -669,7 +654,11 @@ function makeCrystals(shared, R) {
   return mesh;
 }
 
-/** 奥の空に揺れるオーロラのような光のカーテン */
+/**
+ * 奥の空に揺れるオーロラ（本物の色合いに近づける）
+ *  下の縁：ほんのり桃色（窒素の光）→ 下側：明るい黄緑〜緑（酸素の緑の光、いちばん明るい）
+ *  → 上へ行くほど暗く、赤〜紫へ溶けていく（高い所の酸素の赤い光）
+ */
 function makeAurora(shared) {
   const group = new THREE.Group();
   const mk = (seed, y, z, strength, hue) => {
@@ -681,58 +670,59 @@ function makeAurora(shared) {
       side: THREE.DoubleSide,
       vertexShader: /* glsl */ `
         varying vec2 vUv;
-        varying float vInf;
         uniform float uSeed;
-        uniform vec2 uCursor;
-        uniform float uCursorAmt, uAspect;
         ${GLSL}
         void main() {
           vec3 p = position;
           float x = p.x;
           p.y += sin(x * 0.006 + uTime * 0.22 + uSeed) * 22.0 + sin(x * 0.017 - uTime * 0.35 + uSeed * 2.0) * 8.0;
           p.z += sin(x * 0.004 + uTime * 0.12 + uSeed * 3.0) * 70.0;
-          // 指・カーソルの真上あたりは明るくなり、波打つ（画面上の距離で判定）
-          vec4 c0 = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-          vec2 s = c0.xy / c0.w * 0.5 + 0.5;
-          float dx = (s.x - uCursor.x) * uAspect;
-          float dy = s.y - uCursor.y;
-          float inf = exp(-dx * dx / 0.05) * mix(0.6, 1.0, exp(-dy * dy / 0.1)) * uCursorAmt;
-          p.y += inf * (14.0 + sin(x * 0.05 - uTime * 3.2 + uSeed) * 12.0);
-          p.z += inf * sin(x * 0.025 + uTime * 2.0) * 30.0;
           vUv = uv;
-          vInf = inf;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         varying vec2 vUv;
-        varying float vInf;
         uniform float uSeed, uStrength, uHue;
         ${GLSL}
         void main() {
           float y = vUv.y;
-          float curtain = smoothstep(0.0, 0.1, y) * pow(1.0 - y, 1.8);
-          // 縦に走る光の筋（ゆっくり流れる）
-          float rays = 0.35 + 0.65 * noise(vec2(vUv.x * 90.0 + uSeed * 10.0, uTime * 0.25 + uSeed));
-          rays *= 0.6 + 0.4 * noise(vec2(vUv.x * 14.0 - uTime * 0.05, uSeed));
+          // 縦に走る光の筋（ゆっくり流れる）。筋ごとに下の縁の高さが少しずつ違う
+          float n1 = noise(vec2(vUv.x * 90.0 + uSeed * 10.0, uTime * 0.25 + uSeed));
+          float n2 = noise(vec2(vUv.x * 14.0 - uTime * 0.05, uSeed));
+          float rays = (0.3 + 0.7 * n1) * (0.55 + 0.45 * n2);
+          float base = 0.02 + 0.06 * noise(vec2(vUv.x * 30.0 + uSeed * 4.0, uTime * 0.1));
+          float yy = max(0.0, y - base);
           float fx = smoothstep(0.0, 0.2, vUv.x) * (1.0 - smoothstep(0.8, 1.0, vUv.x));
-          // 指・カーソルの近く：光の筋が細かく速くきらめく
-          rays = mix(rays, 0.45 + 0.75 * noise(vec2(vUv.x * 220.0 + uSeed * 7.0, uTime * 1.8)), vInf * 0.7);
-          vec3 c = mix(mix(MINT, CYAN, uHue), vec3(0.55, 0.5, 1.0), smoothstep(0.45, 1.0, y) * 0.5);
-          c = mix(c, vec3(0.75, 1.0, 0.92), vInf * 0.35);
-          float a = curtain * rays * fx * uStrength * smoothstep(0.35, 1.0, uReveal) * (1.0 + vInf * 2.4);
-          // 下の縁は明るく
-          a += smoothstep(0.0, 0.03, y) * (1.0 - smoothstep(0.03, 0.12, y)) * fx * uStrength * 0.6 * rays * smoothstep(0.35, 1.0, uReveal);
+          float show = smoothstep(0.35, 1.0, uReveal) * uStrength * fx;
+
+          // 色（高さで変わる）
+          vec3 pink   = vec3(0.95, 0.30, 0.62);
+          vec3 green  = mix(vec3(0.42, 1.0, 0.36), vec3(0.18, 1.0, 0.52), uHue); // 黄緑〜緑
+          vec3 deep   = vec3(0.10, 0.62, 0.42);
+          vec3 red    = vec3(0.78, 0.10, 0.26);
+          vec3 violet = vec3(0.34, 0.12, 0.62);
+          vec3 c = mix(pink, green, smoothstep(0.0, 0.05, yy));
+          c = mix(c, deep, smoothstep(0.15, 0.4, yy));
+          c = mix(c, red, smoothstep(0.35, 0.65, yy));
+          c = mix(c, violet, smoothstep(0.72, 1.0, yy));
+
+          // 明るさ：下の縁がいちばん明るく、上へ行くほど淡く広がる
+          float edge = smoothstep(0.0, 0.025, yy);
+          float a = edge * (exp(-yy * 5.0) * 1.1 + 0.26 * smoothstep(0.0, 0.3, yy) * (1.0 - smoothstep(0.55, 1.0, yy)));
+          a *= rays * show;
+          // 下の縁のくっきりした光
+          a += edge * (1.0 - smoothstep(0.02, 0.06, yy)) * rays * show * 0.35;
           gl_FragColor = vec4(c * a, a);
         }`,
     });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1500, 150, 240, 1), mat);
-    m.position.set(0, y, z);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1500, 260, 240, 1), mat);
+    m.position.set(0, y + 55, z);
     m.frustumCulled = false;
     return m;
   };
-  group.add(mk(0.0, 95, -620, 0.7, 0.2));
-  group.add(mk(2.3, 125, -680, 0.5, 0.8));
-  group.add(mk(4.7, 75, -560, 0.38, 0.5));
+  group.add(mk(0.0, 95, -620, 0.85, 0.3));
+  group.add(mk(2.3, 125, -680, 0.6, 0.8));
+  group.add(mk(4.7, 75, -560, 0.45, 0.5));
   return group;
 }
 
