@@ -1,0 +1,194 @@
+/* =========================================================
+   1画面ずつ見せる（js/effects/screens.js が html に .screens を付ける）
+   トップ・Portfolio・Contact はそれぞれ画面いっぱい。ページはスクロールせず、
+   トップのナビで選んで移動し、右上の「TOP」で戻る
+   ========================================================= */
+
+/* 縦が短い画面（スマホ横向きなど）は、これまでどおりスクロールできるページのまま */
+@media (min-height: 501px) {
+  html.screens,
+  html.screens body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html.screens body > header {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+  }
+  html.screens .ig {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+  }
+  /* 3Dギャラリーが使えない時は作品一覧が Portfolio の画面（中だけスクロール） */
+  html.screens.ig-list:not(.ig-webgl) #portfolio-list {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box;
+  }
+  html.screens #contact {
+    height: calc(100vh - var(--screen-foot, 48px));
+    height: calc(100dvh - var(--screen-foot, 48px));
+    min-height: 0;
+    box-sizing: border-box;
+  }
+  html.screens body > footer {
+    height: var(--screen-foot, 48px);
+    box-sizing: border-box;
+  }
+}
+
+/* 切り替えの途中で白い背景が透けないように */
+html.screens body { background-color: #010407; }
+
+/* ---------- 3Dギャラリーの画面：「もっと見る」はギャラリーの上に重ねる ---------- */
+html.screens.ig-webgl #portfolio-list {
+  height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  /* 表示時のふわっと出る演出（.fade-in）は使わない：透明・transform のままだと中のボタンが見えない／位置がずれるため */
+  opacity: 1 !important;
+  transform: none !important;
+}
+html.screens.ig-webgl #portfolio-list > h2,
+html.screens.ig-webgl #portfolio-list > .portfolio-gallery { display: none; }
+html.screens.ig-webgl #portfolio-list .button-container {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: clamp(18px, 5vh, 44px);
+  margin: 0;
+  transform: translateX(-50%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s ease, visibility 0s 0.6s;
+}
+html.screens.ig-webgl[data-screen="portfolio"]:not(.ig-focus) #portfolio-list .button-container {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.8s ease 0.6s, visibility 0s;
+}
+html.screens.ig-webgl #loadMoreBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px 12px 24px;
+  font: 400 13px/1 Inter, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  letter-spacing: 0.14em;
+  color: #e9fbff;
+  background: rgba(0, 22, 28, 0.55);
+  border: 1px solid rgba(160, 240, 255, 0.35);
+  border-radius: 999px;
+  box-shadow: 0 0 18px rgba(60, 240, 220, 0.16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transform: none;
+  white-space: nowrap;
+  animation: none;
+}
+html.screens.ig-webgl #loadMoreBtn::after {
+  content: "↗";
+  position: static;
+  width: auto;
+  height: auto;
+  background: none;
+  transform: none;
+  font-size: 12px;
+  color: #7ff6e4;
+  transition: transform 0.3s ease;
+}
+html.screens.ig-webgl #loadMoreBtn::before { background: rgba(127, 246, 228, 0.16); }
+html.screens.ig-webgl #loadMoreBtn:hover,
+html.screens.ig-webgl #loadMoreBtn:focus-visible {
+  background: rgba(10, 70, 80, 0.65);
+  box-shadow: 0 0 26px rgba(80, 255, 220, 0.35);
+  transform: translateY(-2px);
+  outline: none;
+}
+html.screens.ig-webgl #loadMoreBtn:hover::after { left: auto; transform: translate(2px, -2px); }
+
+/* ---------- 右上の「TOP」 ---------- */
+.screen-top {
+  position: fixed;
+  z-index: 45;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(160, 240, 255, 0.35);
+  background: rgba(0, 18, 24, 0.5);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #e9fbff;
+  font: 400 12px/1 Inter, sans-serif;
+  letter-spacing: 0.2em;
+  text-decoration: none;
+  box-shadow: 0 0 16px rgba(60, 240, 220, 0.14);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s 0.5s, background 0.3s ease, box-shadow 0.3s ease;
+}
+.screen-top svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: #7ff6e4;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s ease;
+}
+html.screens:not([data-screen="top"]):not(.ig-focus) .screen-top {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.8s ease 0.8s, transform 0.8s ease 0.8s, visibility 0s, background 0.3s ease, box-shadow 0.3s ease;
+}
+.screen-top:hover,
+.screen-top:focus-visible {
+  background: rgba(10, 70, 80, 0.65);
+  box-shadow: 0 0 24px rgba(80, 255, 220, 0.35);
+  outline: none;
+}
+.screen-top:hover svg { transform: translateY(-2px); }
+
+/* ---------- 切り替え演出の重ね絵 ---------- */
+.screen-warp {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10000;
+  pointer-events: auto;
+  touch-action: none;
+}
+.screen-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: #000306;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.screen-fade.is-on { opacity: 1; }
+
+@media (max-width: 768px) {
+  /* スマホ：「もっと見る」は右上の TOP の下（下は作品の操作ボタンがあるため） */
+  html.screens.ig-webgl #portfolio-list .button-container {
+    left: auto;
+    bottom: auto;
+    top: calc(max(14px, env(safe-area-inset-top)) + 50px);
+    right: max(14px, env(safe-area-inset-right));
+    transform: none;
+  }
+  html.screens.ig-webgl #loadMoreBtn { height: 40px; box-sizing: border-box; padding: 0 16px 0 18px; font-size: 12px; }
+}

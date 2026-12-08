@@ -1,0 +1,262 @@
+/* =========================================================
+   Contact ― 近未来の背景と、押したくなるボタン
+   （光の粒子は js/effects/contact-fx.js が .contact-fx の canvas に描く）
+   ========================================================= */
+
+.contact-section {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 560px;
+  padding: 80px 24px;
+  box-sizing: border-box;
+  color: #e9fbff;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 52%, rgba(40, 200, 190, 0.2), transparent 70%),
+    linear-gradient(180deg, #010409 0%, #021018 55%, #031c22 80%, #010407 100%);
+}
+/* 奥へ流れる光のグリッドの床 */
+.contact-section::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -50%;
+  right: -50%;
+  bottom: -6%;
+  height: 52%;
+  background:
+    linear-gradient(rgba(127, 246, 228, 0.38) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(127, 246, 228, 0.38) 1px, transparent 1px) 0 0 / 64px 64px;
+  transform: perspective(420px) rotateX(64deg);
+  transform-origin: 50% 0;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%);
+  animation: contact-grid 3.2s linear infinite;
+  pointer-events: none;
+}
+@keyframes contact-grid { to { background-position: 0 64px, 0 64px; } }
+/* 上から差す光 */
+.contact-section::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: -20%;
+  width: min(900px, 140vw);
+  height: 80%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 0%, rgba(110, 255, 220, 0.12), transparent 65%);
+  pointer-events: none;
+}
+.contact-section canvas.contact-fx {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none;
+}
+
+.contact-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.contact-eyebrow {
+  margin: 0 0 14px;
+  font: 300 12px/1 Inter, sans-serif;
+  letter-spacing: 0.6em;
+  padding-left: 0.6em;
+  color: #7ff6e4;
+}
+.contact-section h2 {
+  margin: 0 0 18px;
+  font-family: "Hiragino Sans", "Noto Sans JP", Inter, sans-serif;
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: 300;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: #f2fdff;
+  text-shadow: 0 0 22px rgba(90, 230, 255, 0.45);
+}
+.contact-lead {
+  margin: 0 0 54px;
+  font-size: clamp(13px, 1.4vw, 15px);
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  line-height: 1.9;
+  color: rgba(220, 245, 250, 0.78);
+}
+.contact-note {
+  margin: 40px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(180, 225, 235, 0.5);
+}
+
+/* ---------- ボタン ---------- */
+@property --cta-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.contact-cta {
+  --mx: 0px;
+  --my: 0px;
+  --s: 1;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 26px 46px 26px 58px;
+  border-radius: 999px;
+  color: #f2fffc;
+  font: 300 20px/1 Inter, sans-serif;
+  letter-spacing: 0.32em;
+  text-decoration: none;
+  background:
+    radial-gradient(120% 160% at 50% 0%, rgba(80, 255, 210, 0.2), transparent 55%),
+    rgba(0, 24, 30, 0.82);
+  box-shadow:
+    0 0 34px rgba(60, 240, 220, 0.28),
+    0 0 90px rgba(60, 240, 200, 0.12),
+    inset 0 0 24px rgba(90, 255, 220, 0.14);
+  transform: translate(var(--mx), var(--my)) scale(var(--s));
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25), box-shadow 0.4s ease, background 0.4s ease;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+/* 回り続ける光の縁 */
+.contact-cta::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--cta-a), rgba(127, 246, 228, 0.15) 0deg, #7ff6e4 70deg, #5bff9a 130deg, rgba(127, 246, 228, 0.15) 210deg, rgba(127, 246, 228, 0.15) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: cta-spin 3.4s linear infinite;
+}
+@keyframes cta-spin { to { --cta-a: 360deg; } }
+/* ときどき表面を走る光 */
+.contact-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 35%, rgba(200, 255, 245, 0.22) 50%, transparent 65%) -150% 0 / 250% 100% no-repeat;
+  animation: cta-shine 4.2s ease-in-out infinite 1.2s;
+  pointer-events: none;
+}
+@keyframes cta-shine {
+  0%, 55% { background-position: -150% 0; }
+  85%, 100% { background-position: 250% 0; }
+}
+/* 外へ広がる光の波（押したくなる「呼吸」） */
+.contact-cta__pulse {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  border: 1px solid rgba(127, 246, 228, 0.55);
+  animation: cta-pulse 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  pointer-events: none;
+}
+.contact-cta__pulse + .contact-cta__pulse { animation-delay: 1.4s; }
+@keyframes cta-pulse {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.32, 1.9); opacity: 0; }
+}
+.contact-cta__label { position: relative; }
+.contact-cta__arrow {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #7ff6e4;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  animation: cta-arrow 2.8s ease-in-out infinite;
+}
+@keyframes cta-arrow {
+  0%, 70%, 100% { transform: translateX(0); }
+  80% { transform: translateX(5px); }
+  90% { transform: translateX(-1px); }
+}
+.contact-cta:hover,
+.contact-cta:focus-visible {
+  --s: 1.05;
+  outline: none;
+  background:
+    radial-gradient(120% 160% at 50% 0%, rgba(110, 255, 220, 0.32), transparent 60%),
+    rgba(0, 36, 42, 0.86);
+  box-shadow:
+    0 0 44px rgba(80, 255, 220, 0.5),
+    0 0 120px rgba(60, 240, 200, 0.24),
+    inset 0 0 30px rgba(110, 255, 225, 0.25);
+}
+.contact-cta:hover .contact-cta__arrow,
+.contact-cta:focus-visible .contact-cta__arrow { animation: none; transform: translateX(6px); }
+.contact-cta:focus-visible { box-shadow: 0 0 0 3px rgba(127, 246, 228, 0.6), 0 0 44px rgba(80, 255, 220, 0.5); }
+.contact-cta:active { --s: 0.97; transition-duration: 0.12s; }
+/* 押した所から広がる光 */
+.contact-cta__ripple {
+  position: absolute;
+  z-index: -1;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(210, 255, 245, 0.85), rgba(127, 246, 228, 0.25) 45%, transparent 70%);
+  animation: cta-ripple 0.7s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes cta-ripple { to { transform: scale(26); opacity: 0; } }
+.contact-cta.is-launch {
+  --s: 1.1;
+  box-shadow: 0 0 60px rgba(150, 255, 230, 0.8), 0 0 160px rgba(80, 255, 220, 0.4);
+}
+
+/* ---------- フッター（Contact の画面の下） ---------- */
+body > footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 14px 16px;
+  background: #010407;
+  border-top: 1px solid rgba(127, 246, 228, 0.12);
+  color: rgba(180, 225, 235, 0.5);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+body > footer p { margin: 0; }
+
+@media (max-width: 768px) {
+  .contact-section { padding: 72px 20px 56px; min-height: 480px; }
+  .contact-lead { margin-bottom: 46px; }
+  .contact-cta { padding: 24px 38px 24px 48px; font-size: 18px; gap: 14px; }
+  .contact-section::before { height: 44%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-section::before,
+  .contact-cta::before,
+  .contact-cta::after,
+  .contact-cta__pulse,
+  .contact-cta__arrow { animation: none !important; }
+  .contact-cta__pulse { display: none; }
+}

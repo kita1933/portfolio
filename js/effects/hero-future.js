@@ -8,7 +8,7 @@
  *  - 「スキップ」で自動的に現れる。同じタブで2回目以降は自動で現れる（sessionStorage）
  *  - キーボードでナビにフォーカスした場合も自動で現れる
  *  - 「視差効果を減らす」設定では、最初から現れた状態の静止画
- *  - ナビの「Portfolio」を選ぶと、ロゴや文字が光の粒子に戻って渦を巻き、光の輪から3Dギャラリーが現れる
+ *  - ナビで Portfolio / Contact を選んだ時の画面切り替えは js/effects/screens.js（ロゴや文字の形を sampleTargets で渡す）
  *  - WebGL が使えない・失敗した場合は、暗いグラデーションの背景で最初から全部表示（css/hero.css）
  */
 import * as THREE from 'three';
@@ -194,7 +194,6 @@ async function start() {
   }
 
   root.classList.add('hero-locked');
-  bindWarp();
   render(0, 0.016);
   root.classList.add('hero-ready');
   if (seen) startAuto(0.4);
@@ -334,7 +333,7 @@ function makeUI() {
 
 /* ------------------------------------------------------------------ 粒子の行き先：文字とロゴの形を点にする */
 
-function sampleTargets(W, H) {
+export function sampleTargets(W, H) {
   const hr = header.getBoundingClientRect();
   const out = [];
   const step = Q.step;
@@ -832,166 +831,3 @@ if (header) {
   root.classList.remove('hero-pending');
 }
 
-/* ------------------------------------------------------------------ 「Portfolio」→ 光の粒子に戻ってギャラリーへ */
-/**
- * ナビの「Portfolio」（#portfolio）を選んだ時の演出。画面全体に重ねた 2D canvas で描く
- *  0.0〜1.1秒  ロゴ・文字が光の粒子にほどけ、渦を巻きながら画面を暗くする
- *  1.1秒       暗いうちにギャラリーの位置へ移動
- *  1.1〜1.7秒  粒子が中央で光の輪にまとまる
- *  1.7〜3.0秒  光がはじけ、輪の中心から広がる穴の向こうにギャラリーが現れる
- * ギャラリーが表示できない時（リンクが #portfolio-list に変わる）・修飾キー付きクリックでは通常の移動
- */
-function bindWarp() {
-  let busy = false;
-  header.addEventListener('click', (e) => {
-    const a = e.target.closest('a');
-    if (!a || a.getAttribute('href') !== '#portfolio') return;
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const target = document.getElementById('portfolio');
-    if (!target || !root.classList.contains('hero-revealed')) return;
-    e.preventDefault();
-    if (busy) return;
-    busy = true;
-    warpTo(target).then(() => { busy = false; });
-  });
-}
-
-function warpTo(target) {
-  return new Promise((done) => {
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-    const cv = document.createElement('canvas');
-    cv.className = 'hero-warp';
-    cv.setAttribute('aria-hidden', 'true');
-    cv.width = Math.round(vw * dpr);
-    cv.height = Math.round(vh * dpr);
-    cv.style.width = `${vw}px`;
-    cv.style.height = `${vh}px`;
-    const ctx = cv.getContext('2d');
-    const jump = () => window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY);
-    if (!ctx) { jump(); done(); return; }
-
-    // 粒子の出発点：今見えているロゴ・文字の形（＋画面に散らばる光）
-    const hr = header.getBoundingClientRect();
-    let raw = [];
-    try { raw = sampleTargets(hr.width, hr.height); } catch (err) { /* 形が取れなくても続行 */ }
-    const COUNT = MOBILE ? 1200 : 2200;
-    const cx = vw / 2, cy = vh / 2;
-    const ring = Math.min(vw, vh) * 0.2;
-    const far = Math.hypot(vw, vh);
-    const P = [];
-    for (let i = 0; i < COUNT; i++) {
-      let x, y, k;
-      if (raw.length && i < COUNT * 0.8) {
-        const p = raw[(Math.random() * raw.length) | 0];
-        x = hr.left + p[0];
-        y = hr.top + (hr.height - p[1]);
-        k = p[2];
-      } else {
-        x = Math.random() * vw;
-        y = Math.random() * vh;
-        k = 3;
-      }
-      const s = Math.random(), s2 = Math.random();
-      const th0 = Math.atan2(y - cy, x - cx);
-      const thA = th0 + 2.6 + s * 2.2;
-      const rA = ring * (0.5 + 0.95 * s2);
-      const thB = thA + 3.2;
-      const rB = ring * (0.92 + 0.16 * s2);
-      P.push({ x, y, k, s, s2, th0, r0: Math.hypot(x - cx, y - cy), thA, rA, thB, rB, size: 2.2 + s2 * 3.6 });
-    }
-    // 光の粒の絵（ロゴ＝緑、文字＝白、その他＝水色）
-    const sprite = ([r, g, b]) => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 32;
-      const x = c.getContext('2d');
-      const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
-      gr.addColorStop(0, 'rgba(255,255,255,1)');
-      gr.addColorStop(0.2, `rgba(${r},${g},${b},0.9)`);
-      gr.addColorStop(0.5, `rgba(${r},${g},${b},0.22)`);
-      gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
-      x.fillStyle = gr;
-      x.fillRect(0, 0, 32, 32);
-      return c;
-    };
-    const SP = [sprite([90, 255, 130]), sprite([225, 248, 255]), sprite([225, 248, 255]), sprite([110, 240, 230])];
-
-    const clamp = (v) => Math.min(1, Math.max(0, v));
-    const inOut = (v) => v * v * (3 - 2 * v);
-    const out3 = (v) => 1 - Math.pow(1 - v, 3);
-    const T1 = 1.1, T2 = 1.7, T3 = 3.0;
-    let jumped = false;
-    const t0 = performance.now();
-
-    document.body.appendChild(cv);
-    root.classList.add('hero-warping');
-
-    const frame = (now) => {
-      const t = (now - t0) / 1000;
-      if (!jumped && t >= T1) { jumped = true; jump(); }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-      ctx.clearRect(0, 0, vw, vh);
-
-      // 暗幕 → 中央から穴が広がってギャラリーが見える
-      ctx.fillStyle = `rgba(0, 3, 6, ${inOut(clamp(t / T1))})`;
-      ctx.fillRect(0, 0, vw, vh);
-      if (t > T2) {
-        const hole = out3(clamp((t - T2) / (T3 - T2 - 0.15))) * far * 0.62;
-        if (hole > 1) {
-          ctx.globalCompositeOperation = 'destination-out';
-          const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, hole);
-          g.addColorStop(0, 'rgba(0,0,0,1)');
-          g.addColorStop(0.72, 'rgba(0,0,0,1)');
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, vw, vh);
-        }
-      }
-
-      // 光の粒子
-      ctx.globalCompositeOperation = 'lighter';
-      for (const p of P) {
-        let th, rr, ys = 0.8, a, sz = p.size;
-        if (t < T1) {
-          const e = inOut(clamp((t - p.s * 0.3) / (T1 - 0.3)));
-          th = p.th0 + (p.thA - p.th0) * e * e;
-          rr = p.r0 + (p.rA - p.r0) * e;
-          ys = 1 - 0.2 * e;
-          a = 0.75 + 0.25 * e;
-        } else if (t < T2) {
-          const v = inOut(clamp((t - T1) / (T2 - T1)));
-          th = p.thA + (p.thB - p.thA) * v;
-          rr = p.rA + (p.rB - p.rA) * v;
-          a = 1;
-          sz *= 1 + 0.35 * v;
-        } else {
-          const w = clamp((t - T2) / (T3 - T2));
-          th = p.thB + w * (0.6 + p.s);
-          rr = p.rB + out3(w) * far * (0.35 + 0.6 * p.s);
-          a = 1 - Math.pow(w, 1.4);
-          sz *= 1.35;
-        }
-        const x = cx + Math.cos(th) * rr;
-        const y = cy + Math.sin(th) * rr * ys;
-        ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(t * 9 + p.s * 40));
-        ctx.drawImage(SP[p.k] || SP[3], x - sz, y - sz, sz * 2, sz * 2);
-      }
-      // 光がはじける瞬間のフラッシュ
-      if (t > T2) {
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = `rgba(150, 255, 235, ${0.28 * Math.exp(-(t - T2) * 5)})`;
-        ctx.fillRect(0, 0, vw, vh);
-      }
-
-      if (t < T3) requestAnimationFrame(frame);
-      else {
-        cv.remove();
-        root.classList.remove('hero-warping');
-        done();
-      }
-    };
-    requestAnimationFrame(frame);
-  });
-}

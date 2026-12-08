@@ -12,6 +12,8 @@
     <link rel="stylesheet" href="css/gallery.css" />
     <link rel="stylesheet" href="css/gallery-site.css" />
     <link rel="stylesheet" href="css/hero.css" />
+    <link rel="stylesheet" href="css/screens.css" />
+    <link rel="stylesheet" href="css/contact.css" />
     <!-- ig-js：3Dギャラリーが表示できない場合だけ作品一覧を出す（10秒たっても3Dが始まらなければ一覧を表示）
          hero-pending：トップの近未来の背景。WebGLが使える環境では最初は真っ暗にして、回すと現れる（失敗時・8秒以内に準備できない時は暗い背景で全部表示） -->
     <script>(function(){var d=document.documentElement;d.classList.add('ig-js');setTimeout(function(){if(!d.classList.contains('ig-webgl'))d.classList.add('ig-list');},10000);if(!('WebGLRenderingContext' in window))return;d.classList.add('hero-pending');setTimeout(function(){if(!d.classList.contains('hero-ready'))d.classList.remove('hero-pending');},8000);})();</script>
@@ -34,6 +36,7 @@
     <link rel="modulepreload" href="js/gallery/playerLayout.js" />
     <link rel="modulepreload" href="js/gallery/WorksIndex.js" />
     <link rel="modulepreload" href="js/effects/hero-future.js" />
+    <link rel="modulepreload" href="js/effects/screens.js" />
     <script defer src="scripts/script.js"></script>
   </head>
   <body>
@@ -158,15 +161,23 @@
 </section>
 
 
-    <!-- コンタクトセクション -->
+    <!-- コンタクトセクション（背景の光の粒子・ボタンの演出は js/effects/contact-fx.js、見た目は css/contact.css） -->
     <section id="contact" class="contact-section fade-in">
-      <h2>お問い合わせ</h2>
-      <button
-        type="button"
-        onclick="window.location.href='https://docs.google.com/forms/d/e/1FAIpQLScCPeuBpmNv1DcOOM0Wk2KEk2oFZvNMns1iWr8pszspeM2Oxg/viewform?usp=header'"
-      >
-        Contact
-      </button>
+      <div class="contact-inner">
+        <p class="contact-eyebrow">CONTACT</p>
+        <h2>お問い合わせ</h2>
+        <p class="contact-lead">映像・3DCG制作のご相談、お気軽にどうぞ。</p>
+        <a
+          class="contact-cta"
+          href="https://docs.google.com/forms/d/e/1FAIpQLScCPeuBpmNv1DcOOM0Wk2KEk2oFZvNMns1iWr8pszspeM2Oxg/viewform?usp=header"
+        >
+          <span class="contact-cta__pulse" aria-hidden="true"></span>
+          <span class="contact-cta__pulse" aria-hidden="true"></span>
+          <span class="contact-cta__label">Contact</span>
+          <svg class="contact-cta__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+        </a>
+        <p class="contact-note">お問い合わせフォーム（Googleフォーム）が開きます</p>
+      </div>
     </section>
 
     <!-- フッター -->
@@ -213,6 +224,8 @@
     <script src="js/vendor/ScrollTrigger.min.js"></script>
     <script type="module" src="js/gallery/app.js"></script>
     <script type="module" src="js/effects/hero-future.js"></script>
+    <script type="module" src="js/effects/screens.js"></script>
+    <script type="module" src="js/effects/contact-fx.js"></script>
     <script type="module" src="js/effects/partnership-fx.js"></script>
   </body>
 </html>

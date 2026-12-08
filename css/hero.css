@@ -62,20 +62,12 @@ html.hero-revealed body > header > .logo { transition-delay: 1.2s; }
 html.hero-revealed body > header > .partnership { transition-delay: 1.6s; }
 html.hero-revealed body > header > nav { transition-delay: 2.6s; }
 
-/* 「Portfolio」を選んだ時：ロゴや文字は光の粒子にほどけて消える（js/effects/hero-future.js の warpTo） */
+/* Portfolio / Contact を選んだ時：ロゴや文字は光の粒子にほどけて消える（js/effects/screens.js） */
 html.hero-warping body > header > :not(.hero-canvas):not(.hero-ui) {
   opacity: 0;
   filter: blur(10px);
   transition: opacity 0.45s ease, filter 0.6s ease;
   transition-delay: 0s;
-}
-.hero-warp {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 10000;
-  pointer-events: auto;
-  touch-action: none;
 }
 
 /* 回している間はヘッダー上でスクロールしない */
@@ -176,7 +168,8 @@ body > header > .hero-ui {
 .hero-ui.is-done .hero-skip { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.6s ease, visibility 0s 0.6s; }
 
 @media (max-width: 768px) {
-  body > header { min-height: max(70svh, 520px); }
+  /* スマホでもトップは画面いっぱい（下の Portfolio が見えないように） */
+  body > header { min-height: 100vh; min-height: 100svh; }
   .hero-catch { font-size: clamp(1.4rem, 7.2vw, 2.6rem); margin-bottom: 0.25em; }
   .hero-guide__text { font-size: 14px; }
   .hero-skip { right: 14px; bottom: 14px; }
